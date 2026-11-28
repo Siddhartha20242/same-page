@@ -173,3 +173,12 @@ test('a target version set from the panel (an issue property) is read as the ded
   assert.equal((await none.loadIssue('PAY-9')).apiVersionField, undefined);
   assert.equal(deriveTargetVersion(await none.loadIssue('PAY-9')), 'v2');
 });
+
+test('an item that never changed status uses its creation time as the staleness baseline', async () => {
+  const respond = async (p: string) => {
+    const body = p.includes('/changelog') ? { values: [], total: 0 } : { fields: { created: '2026-11-28T10:00:00.000+0000', creator: { displayName: 'Dana' } } };
+    return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+  };
+  const deps = createDeps({ requestJira: respond as never, requestConfluence: respond as never });
+  assert.deepEqual(await deps.getTransition('PAY-1'), { at: '2026-11-28T10:00:00.000+0000', by: 'Dana' });
+});

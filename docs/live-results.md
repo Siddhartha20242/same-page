@@ -370,3 +370,15 @@ Deployed the current sources to production (3.30.0); Jira and Confluence install
 - I moved MOBL-58 from In Progress to Done. Jira allowed it, with the Blocker finding still showing in the panel. This is expected, not a gate failure: the demo space is team-managed, where workflow validators cannot be attached (see the 2026-11 notes above). So the gate has still never been seen refusing a transition live. Its logic is covered offline by tests only.
 - I moved the item back to In Progress straight after. History now shows two extra status changes (In Progress to Done, Done to In Progress) and a Resolved timestamp from them.
 - Still needed for a live gate proof: a company-managed project with the validator added to one transition (docs/gate-setup.md).
+
+## 2026-11-28 the gate refused a transition live (production, Forge 3.33.0)
+
+This supersedes the "gate never seen refusing live" note above.
+
+- I made a company-managed space "Same Page gate test" (SPGT, its own workflow, used by nothing else) and added the "Same Page contradiction check" rule to its Done transition (Jira settings > Workflows > Edit > Validate details). Mobile Dev's workflow was not touched: it is shared with Tally Dev and holds an unpublished draft.
+- First try (SPGT-1, Forge 3.32.0): moved to Done and allowed. The log said `gate SPGT-1: allow (live) 1905ms`, so the validator ran. The after-the-fact soft gate then commented that a blocking R1 contradiction was open. The two disagreed.
+- Cause: R1 compares the page's last edit with the work item's last status change, read from the changelog. A work item that has never changed status has no entry, so the live check had nothing to compare and found no blocker. In other words the gate could not stop an item's FIRST transition.
+- Fix (3.33.0): when the changelog has no status change, `getTransition` uses the item's creation time as the baseline. New test: "an item that never changed status uses its creation time". 416 tests pass.
+- Second try (SPGT-2, 3.33.0): linked the same runbook page, moved Backlog to Done. Jira showed "Transition failed. Same Page blocked this transition: SPGT-2 has 1 provable contradiction with its docs. Rule: R1 Stale version, evidence #dbcda680. Page documents v1 but SPGT-2 targets v2." The status stayed Backlog.
+- Not yet seen: the override (break glass) path on a refusal, watch-only mode live, and a refusal for a person who cannot read the page.
+- Side effects on the demo site: new space SPGT with SPGT-1 (Done, with the soft-gate comment) and SPGT-2 (Backlog). MOBL-58 got two extra status changes earlier today (Done then back to In Progress).
