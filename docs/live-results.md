@@ -364,3 +364,9 @@ Deployed the current sources to production (3.30.0); Jira and Confluence install
 - Removed the general agent, rule coach, team digest and incident review. The picker, searched for "Same Page", first showed five agents (a cached list), then each agent twice again, so the duplicate-entry behaviour is unchanged and the earlier "five only" view should not be relied on.
 - On-call check, first question again: one answer attached "a verified one-line edit is available" to ADR-12 and "no automatic edit" to the runbook, which is backwards (the edit belongs to the runbook). The earlier run that day was correct, so this varies. I added a sentence to the docs-owner and on-call prompts to keep each edit with its own finding and deployed it (3.32.0). The next run was correct. That is one sample after the change, not proof.
 - A mistake of mine: typing into the agent search box before it had focus sent keystrokes to Jira as shortcuts and opened a "Create work item" dialog. Nothing was created (the summary was empty, and I closed it), and the work item's History tab showed no new entries. After that I set the search field by reference instead of typing.
+
+## 2026-11-28 gate check on production (MOBL-58)
+
+- I moved MOBL-58 from In Progress to Done. Jira allowed it, with the Blocker finding still showing in the panel. This is expected, not a gate failure: the demo space is team-managed, where workflow validators cannot be attached (see the 2026-11 notes above). So the gate has still never been seen refusing a transition live. Its logic is covered offline by tests only.
+- I moved the item back to In Progress straight after. History now shows two extra status changes (In Progress to Done, Done to In Progress) and a Resolved timestamp from them.
+- Still needed for a live gate proof: a company-managed project with the validator added to one transition (docs/gate-setup.md).
