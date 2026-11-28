@@ -57,3 +57,9 @@ New rules can start in **Draft** (Rules and settings): they run and are counted,
 Each rule has a severity, Blocker or Warning. R1, R2 and R5 ship as Blockers; R3, R4, R6 and R7 ship as Warnings. A Jira
 administrator can move any rule between the two from **Same Page > Rules** in the panel. Only Blockers can stop a transition.
 Rules cannot be switched off, and notes about possible history never block.
+
+## What to expect in a new company-managed space
+
+- The panel is not pinned automatically. On a work item, open the apps button beside the "+" under the title and choose **Same Page**. It takes about 10 seconds to read the linked pages the first time.
+- A work item that has never changed status is compared from the day it was created, so its first move to Done can be refused. (Fixed in 3.33.0; before that the first move was always allowed.)
+- Tested live on the Done transition of a company-managed space: refusal with the rule and evidence id, then a break-glass override allowing the same move.

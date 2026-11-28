@@ -382,3 +382,12 @@ This supersedes the "gate never seen refusing live" note above.
 - Second try (SPGT-2, 3.33.0): linked the same runbook page, moved Backlog to Done. Jira showed "Transition failed. Same Page blocked this transition: SPGT-2 has 1 provable contradiction with its docs. Rule: R1 Stale version, evidence #dbcda680. Page documents v1 but SPGT-2 targets v2." The status stayed Backlog.
 - Not yet seen: the override (break glass) path on a refusal, watch-only mode live, and a refusal for a person who cannot read the page.
 - Side effects on the demo site: new space SPGT with SPGT-1 (Done, with the soft-gate comment) and SPGT-2 (Backlog). MOBL-58 got two extra status changes earlier today (Done then back to In Progress).
+
+## 2026-11-28 break glass, live (SPGT-2, Forge 3.33.0)
+
+- In the panel I chose "Need to ship anyway? Break glass...", typed a reason and clicked "Allow this work item through for 24 hours". Then I moved SPGT-2 Backlog to Done.
+- Log: `gate SPGT-2: BLOCK (live) 1621ms`, then `gate SPGT-2: ALLOWED by break-glass override`. The soft gate then left its notice comment. So the override path works end to end on a real transition, and the refusal is still computed first.
+- The panel's evidence id (#dbcda680) matched the id in Jira's refusal message.
+- Seen while testing: on a new company-managed space the Same Page panel is not shown on the work item until someone opens it from the apps button next to the "+" under the title ("Same Page"). It then loaded in about 10 seconds. A judge in a new project needs to know this (docs/gate-setup.md).
+- Small wording gap: when the baseline is the creation time, the panel says "status changed ... by <creator>". It is accurate about time but should say "created".
+- Still not seen live: watch-only mode, a refusal for a person who cannot read the page, and the "Nothing to compare yet" message.
