@@ -18,16 +18,16 @@ const deps = async () => ({ ...baseDeps(), rules: await rulesNow() });
 
 // Logging only names the tool and the keys asked about, never page text.
 export const checkIssueDocs = async (payload?: { issueKey?: string }) => {
-  console.log(`same-page tool check-issue-docs ${String(payload?.issueKey ?? '').slice(0, 40)}`);
+  console.log("same-page tool check-issue-docs");
   return check({ issueKey: payload?.issueKey }, await deps());
 };
 export const scanIssues = async (payload?: { issueKeys?: unknown }) => {
-  console.log(`same-page tool scan-issues ${JSON.stringify(payload?.issueKeys ?? null).slice(0, 120)}`);
+  console.log("same-page tool scan-issues");
   return scan({ issueKeys: payload?.issueKeys }, await deps());
 };
 
 export const projectBrief = async (payload?: { projectKey?: string; fixVersion?: string }) => {
-  console.log(`same-page tool project-brief ${String(payload?.projectKey ?? '').slice(0, 40)}${payload?.fixVersion ? ` version ${String(payload.fixVersion).slice(0, 60)}` : ''}`);
+  console.log('same-page tool project-brief');
   return brief({ projectKey: payload?.projectKey, fixVersion: payload?.fixVersion }, {
     ...(await deps()),
     searchIssues: async (jql, limit) => {
@@ -38,7 +38,7 @@ export const projectBrief = async (payload?: { projectKey?: string; fixVersion?:
   }, /^[A-Z][A-Z0-9_]*$/.test(String(payload?.projectKey ?? '')) ? await loadDrift({ get: (k) => kvs.get(k), set: (k, v) => kvs.set(k, v) }, String(payload?.projectKey)) : null);
 };
 export const whatIfVersionAction = async (payload?: { issueKey?: string; proposedVersion?: string }) => {
-  console.log(`same-page tool what-if-version ${String(payload?.issueKey ?? '').slice(0, 40)} ${String(payload?.proposedVersion ?? '').slice(0, 12)}`);
+  console.log("same-page tool what-if-version");
   return whatIf({ issueKey: payload?.issueKey, proposedVersion: payload?.proposedVersion }, await deps());
 };
 export const listRules = async () => rules();
@@ -53,7 +53,7 @@ const canSee = async (issueKey: string): Promise<boolean> => {
   }
 };
 export const findingHistory = async (payload?: { issueKey?: string }) => {
-  console.log(`same-page tool finding-history ${String(payload?.issueKey ?? '').slice(0, 40)}`);
+  console.log("same-page tool finding-history");
   return history({ issueKey: payload?.issueKey }, kv, canSee);
 };
 export const ruleHealth = async () => { console.log('same-page tool rule-health'); return health(kv); };
