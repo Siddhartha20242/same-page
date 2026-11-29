@@ -391,3 +391,10 @@ This supersedes the "gate never seen refusing live" note above.
 - Seen while testing: on a new company-managed space the Same Page panel is not shown on the work item until someone opens it from the apps button next to the "+" under the title ("Same Page"). It then loaded in about 10 seconds. A judge in a new project needs to know this (docs/gate-setup.md).
 - Small wording gap: when the baseline is the creation time, the panel says "status changed ... by <creator>". It is accurate about time but should say "created".
 - Still not seen live: watch-only mode, a refusal for a person who cannot read the page, and the "Nothing to compare yet" message.
+
+## 2026-11-29 the refusal repeats (SPGT-3, Forge 3.33.0)
+
+- A third item (SPGT-3, "Demo: migrate Payment API to v2", Bug, runbook linked) was moved Backlog to Done. Jira refused: "Same Page blocked this transition: SPGT-3 has 1 provable contradiction with its docs. Rule: R1 Stale version, evidence #20dfee64. Page documents v1 but SPGT-3 targets v2." The status stayed Backlog.
+- Two fresh items, two refusals, two different evidence ids. SPGT-3 was left in Backlog on purpose, so it is ready to film.
+- Jira shows the refusal as a toast and cuts the long message after "Update the page "Payment API Runbook (Same Page". The rule, the evidence id and the versions come first, so the part a person needs is visible; the full text is in the panel.
+- The browser connection dropped twice during this run. I checked the page state before retrying, and nothing was changed by the dropped steps.
