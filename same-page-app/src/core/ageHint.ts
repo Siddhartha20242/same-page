@@ -14,7 +14,11 @@ export function ageHint({ pageEditedAt, itemChangedAt, now = Date.now() }: AgeIn
   const itemDays = Math.floor((now - item) / DAY);
   const itemAge = itemDays <= 0 ? 'today' : itemDays === 1 ? 'yesterday' : `${itemDays} days ago`;
   const gap = Math.floor((item - page) / DAY);
-  if (gap >= 30) return `The page was last edited ${pageAge}; the work item last changed ${itemAge}. The page is ${gap} days older, so it is the more likely side to be out of date.`;
-  if (gap <= -30) return `The page was last edited ${pageAge}; the work item last changed ${itemAge}. The work item is ${-gap} days older, so check whether the work item still reflects the latest decision.`;
-  return `The page was last edited ${pageAge}; the work item last changed ${itemAge}. Both changed around the same time, so this may be a real conflict between two sources: ask who owns each.`;
+  const dates = `The page was last edited ${pageAge}; the work item last changed ${itemAge}.`;
+  if (gap >= 30) return `${dates} The page is ${gap} days older, so it is the more likely side to be out of date.`;
+  if (gap <= -30) return `${dates} The work item is ${-gap} days older, so check whether the work item still reflects the latest decision.`;
+  // Inside 30 days we will not name a stale side. Say so without pretending the two dates are close when they are weeks apart.
+  if (Math.abs(gap) <= 2) return `${dates} Both changed around the same time, so this may be a real conflict between two sources: ask who owns each.`;
+  const older = gap > 0 ? 'page' : 'work item';
+  return `${dates} The ${older} is ${Math.abs(gap)} days older, which is not a wide enough gap to say which side is out of date: ask who owns each.`;
 }

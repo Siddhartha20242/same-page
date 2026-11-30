@@ -8,6 +8,9 @@ test('the age hint states dates and points to the older side without ever giving
   assert.match(ageHint({ pageEditedAt: '2025-08-14T00:00:00Z', itemChangedAt: '2026-11-06T22:00:00Z', now })!, /page was last edited 450 days ago; the work item last changed today\. The page is 449 days older, so it is the more likely side to be out of date\./);
   assert.match(ageHint({ pageEditedAt: '2026-11-06T00:00:00Z', itemChangedAt: '2026-10-01T00:00:00Z', now })!, /Both changed around the same time|work item is 36 days older/);
   assert.match(ageHint({ pageEditedAt: '2026-11-05T00:00:00Z', itemChangedAt: '2026-11-04T00:00:00Z', now })!, /may be a real conflict between two sources/);
+  // A gap of weeks is not "around the same time": it says how far apart they are and still names no stale side.
+  assert.match(ageHint({ pageEditedAt: '2026-10-15T00:00:00Z', itemChangedAt: '2026-11-06T00:00:00Z', now })!, /The page is 22 days older, which is not a wide enough gap to say which side is out of date: ask who owns each\./);
+  assert.doesNotMatch(ageHint({ pageEditedAt: '2026-10-15T00:00:00Z', itemChangedAt: '2026-11-06T00:00:00Z', now })!, /around the same time/);
   assert.match(ageHint({ pageEditedAt: '2026-11-05T00:00:00Z', now })!, /^The page was last edited 2 days ago\.$/);
   assert.equal(ageHint({ now }), null);
   for (const v of [ageHint({ pageEditedAt: '2025-01-01T00:00:00Z', itemChangedAt: '2026-11-01T00:00:00Z', now })!, ageHint({ pageEditedAt: '2026-11-05T00:00:00Z', itemChangedAt: '2026-11-04T00:00:00Z', now })!]) assert.doesNotMatch(v, /%|probab/i);
