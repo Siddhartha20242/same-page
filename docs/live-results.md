@@ -546,3 +546,9 @@ The grant screen says the override is "recorded permanently in the audit trail".
 ### Verified live on 3.40.0
 
 432 tests, typecheck clean in both projects, `forge lint` clean. On production: MOBL-58 still reports **2 contradictions found**; the Audit trail tab on the real production ledger reports **Chain intact, 6 sealed entries** (so the new check passes on real data, not only in tests); and SPGT-4 was taken to Done and refused — `same-page gate SPGT-4: BLOCK (live) 3069ms`, inside the 6000 ms budget, status still Backlog. The panel's "which side first" line also read correctly on a work item created today: "the work item was created today … not a wide enough gap to say which side is out of date."
+
+### Addendum, Forge 3.41.0 (same day)
+
+The export is built *from* the index, so losing that key would still have produced a small, perfectly valid-looking bundle — zero entries, head at genesis, and `verify-export.mjs` printing OK over a history that is all still in storage. `buildAuditExport` now looks one position past the stated end too and records `beyondIndex`, and the verifier refuses the bundle. `scripts/demo-tamper.mjs`, the no-install demo a judge can run, was extended to perform that attack as step 3: edit nothing, delete the index key, and watch both the app and the auditor's own tool refuse it. Three unnamed debug scripts became one documented `scripts/show-facts.mjs`.
+
+433 tests, both typechecks clean, `forge lint` clean. Verified live on 3.41.0: MOBL-58 still reports **2 contradictions found** and its Audit trail tab still reports **Chain intact**. The install link in `devpost-text.md` answers HTTP 200 after the deploy.
