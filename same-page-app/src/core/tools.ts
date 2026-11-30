@@ -47,8 +47,12 @@ export function nextStepFor(f: Pick<PanelFinding, 'severity' | 'suggestion'>, is
 const brief = (f: PanelFinding, issueKey = '') => ({
   rule: f.ruleId, ruleName: ruleInfo(f.ruleId)?.name ?? null, severity: f.severity, summary: quote(f.summary), whyItMatters: f.why,
   docTitle: quote(f.pageTitle), quotedDocLine: quote(f.evidence.docLine), docLastEdited: f.evidence.docModifiedAt ?? null,
-  ticket: quote(f.evidence.ticket), ticketLastStatusChange: f.evidence.ticketChangedAt ?? null,
-  whichSideFirst: ageHint({ pageEditedAt: f.evidence.docModifiedAt, itemChangedAt: f.evidence.ticketChangedAt }),
+  ticket: quote(f.evidence.ticket),
+  // An item that has never changed status has no last status change. Reporting null here, and the creation date under its own name,
+  // is what stops an agent presenting a creation date as a status change.
+  ticketLastStatusChange: f.evidence.ticketChangedBasis === 'created' ? null : f.evidence.ticketChangedAt ?? null,
+  ticketCreatedAt: f.evidence.ticketChangedBasis === 'created' ? f.evidence.ticketChangedAt ?? null : null,
+  whichSideFirst: ageHint({ pageEditedAt: f.evidence.docModifiedAt, itemChangedAt: f.evidence.ticketChangedAt, itemBasis: f.evidence.ticketChangedBasis }),
   suggestedEdit: f.suggestion?.after ? { quotedBefore: quote(f.suggestion.before), quotedAfter: quote(f.suggestion.after), note: f.suggestion.note } : null,
   nextStep: nextStepFor(f, issueKey),
 });

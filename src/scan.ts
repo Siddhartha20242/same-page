@@ -6,7 +6,7 @@ export interface Epic extends Partial<WorkItem> { key: string; summary: string }
 export interface ScanDeps {
   listOpenEpics: () => Promise<Epic[]>;
   findCandidatePages: (epic: Epic) => Promise<Page[]>;
-  getTransition: (key: string) => Promise<{ at: string; by: string | null } | null>;
+  getTransition: (key: string) => Promise<{ at: string; by: string | null; basis?: 'status' | 'created' } | null>;
   rules?: Rule[];
 }
 export interface ScanResult { key: string; summary: string; count: number; findings: Finding[] }
@@ -27,6 +27,7 @@ export async function scanEpics({ listOpenEpics, findCandidatePages, getTransiti
       ...epic,
       apiVersion: epic.apiVersion ?? deriveApiVersion(epic),
       statusChangedAt: transition.at,
+      statusChangedBasis: transition.basis,
       statusChangedBy: transition.by,
     };
     const pages = (await findCandidatePages(epic)).slice(0, MAX_PAGES_PER_EPIC);

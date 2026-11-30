@@ -80,12 +80,12 @@ export function createDeps({ requestJira, requestConfluence }: { requestJira: Re
         entries = last.values ?? entries;
       }
       const last = lastStatusTransition(entries);
-      if (last) return last;
+      if (last) return { ...last, basis: 'status' as const };
       // Never moved: the page is stale if it was last edited before the work item existed, so use creation as the baseline.
       // Without this a new item's FIRST transition (the one the gate exists for) has nothing to compare against and is let through.
       const made = await jira(`/rest/api/3/issue/${key}?fields=created,creator`);
       const at = made?.fields?.created;
-      return typeof at === 'string' ? { at, by: made.fields?.creator?.displayName ?? made.fields?.creator?.accountId ?? null } : null;
+      return typeof at === 'string' ? { at, by: made.fields?.creator?.displayName ?? made.fields?.creator?.accountId ?? null, basis: 'created' as const } : null;
     },
 
     async getRemoteLinkIds(key: string): Promise<string[]> {

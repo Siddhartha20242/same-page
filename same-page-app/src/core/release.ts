@@ -13,7 +13,7 @@ export type PageBody = string | { text: string; modifiedAt?: string; labels?: st
 /** The Atlassian access the release flow needs. Injected, so it runs against fakes in tests. */
 export interface IssueDeps {
   loadIssue?: (key: string) => Promise<Issue>;
-  getTransition: (key: string) => Promise<{ at: string; by: string | null } | null>;
+  getTransition: (key: string) => Promise<{ at: string; by: string | null; basis?: 'status' | 'created' } | null>;
   getRemoteLinkIds: (key: string) => Promise<string[]>;
   searchPages: (issue: Issue) => Promise<CandidatePage[]>;
   getPageBody?: (id: string | number) => Promise<PageBody | null>;
@@ -98,7 +98,7 @@ export async function checkIssue(issue: Issue, { loadIssue, getTransition, getRe
     loaded.push({ c, page: { ...c.page, ...(typeof body === 'string' ? { text: body } : body) } as Page });
   }
   if (!loaded.length) return { ...base, status: 'unchecked', reason: 'related page(s) found but not readable with your permissions' };
-  const workItem: WorkItem = { ...issue, apiVersion, statusChangedAt: transition?.at, statusChangedBy: transition?.by, text: [issue.summary, issue.description].filter(Boolean).join('\n') };
+  const workItem: WorkItem = { ...issue, apiVersion, statusChangedAt: transition?.at, statusChangedBy: transition?.by, statusChangedBasis: transition?.basis, text: [issue.summary, issue.description].filter(Boolean).join('\n') };
   const siblings = loaded.map((l) => l.page);
   const cited = await loadCited(issue.key, siblings, loadIssue, getTransition);                  // lets a rule compare a doc with another loaded artifact, such as an API spec
   const findings = loaded.flatMap(({ c, page }) => check({ workItem, page, siblings, cited }, rules).findings

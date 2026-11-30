@@ -10,6 +10,8 @@ export interface WorkItem {
   apiVersion?: string;
   statusChangedAt?: string;
   statusChangedBy?: string | null;
+  /** Where statusChangedAt came from. 'created' means the item has never changed status, so its creation time is the baseline. */
+  statusChangedBasis?: 'status' | 'created';
   requiredFields?: string[];
   fields?: Record<string, unknown>;
   /** The summary and description as plain text. The fact rules (R8 to R10) read their numbers and dates from it. */
@@ -43,7 +45,7 @@ export interface Evidence {
   fact?: { label: string; ticketLine: string; ticketValue: string; pageValue: string };
   /** A ticket the page mentions (rule R6) and the status Jira reports for it. */
   cited?: { key: string; status: string };
-  workItem: { key?: string; apiVersion?: string; statusChangedAt?: string; statusChangedBy?: string | null; status?: string; missingField?: string };
+  workItem: { key?: string; apiVersion?: string; statusChangedAt?: string; statusChangedBy?: string | null; statusChangedBasis?: 'status' | 'created'; status?: string; missingField?: string };
 }
 
 export interface Finding {

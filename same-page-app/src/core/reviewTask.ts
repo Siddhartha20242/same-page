@@ -16,7 +16,7 @@ export interface PanelFinding {
   /** For a finding that compares two pages (R7): the other page, so the gate can check the viewer may read it too. */
   otherPageId?: string;
   pageTitle?: string;
-  evidence: { docLine?: string; docHighlight?: Span; moreStale?: number; sourceLabel?: string; docModifiedAt?: string; ticket?: string; ticketChangedAt?: string; ticketChangedBy?: string | null };
+  evidence: { docLine?: string; docHighlight?: Span; moreStale?: number; sourceLabel?: string; docModifiedAt?: string; ticket?: string; ticketChangedAt?: string; ticketChangedBy?: string | null; ticketChangedBasis?: 'status' | 'created' };
   suggestion?: Suggestion | null;
 }
 

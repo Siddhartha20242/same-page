@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ageHint } from '../src/ageHint.ts';
+import { check } from '../src/engine.ts';
 import { contextAround } from '../src/panelModel.ts';
 
 const now = Date.parse('2026-11-07T00:00:00Z');
@@ -22,4 +23,20 @@ test('the patch preview shows up to three lines either side of the edited line',
   assert.deepEqual(contextAround(text, 1), { before: [], after: ['line 2', 'line 3', 'line 4'] });
   assert.deepEqual(contextAround(text, 10), { before: ['line 7', 'line 8', 'line 9'], after: [] });
   assert.ok(contextAround('x'.repeat(500), 1).after.length === 0);
+});
+
+test('an item that has never changed status is described as created, and nothing downstream calls it a status change', () => {
+  const now = Date.parse('2026-11-30T00:00:00Z');
+  const args = { pageEditedAt: '2026-11-05T00:00:00Z', itemChangedAt: '2026-11-29T00:00:00Z', now };
+  assert.match(ageHint({ ...args, itemBasis: 'created' })!, /the work item was created yesterday/);
+  assert.doesNotMatch(ageHint({ ...args, itemBasis: 'created' })!, /last changed/);
+  assert.match(ageHint({ ...args, itemBasis: 'status' })!, /the work item last changed yesterday/);
+  assert.match(ageHint(args)!, /the work item last changed yesterday/);          // no basis given: unchanged wording
+
+  // The engine carries the basis into the evidence, which is what the panel line and the agent payload read.
+  const found = check({
+    workItem: { key: 'PAY-1', status: 'In Progress', text: 'Migrate to v2', apiVersion: 'v2', statusChangedAt: '2026-11-29T00:00:00Z', statusChangedBy: 'Dana', statusChangedBasis: 'created' },
+    page: { id: '9', title: 'Runbook', text: 'Call POST /api/v1/charge.', modifiedAt: '2026-11-05T00:00:00Z' },
+  }).findings.find((f) => f.ruleId === 'R1_VERSION_MISMATCH');
+  assert.equal(found?.evidence?.workItem?.statusChangedBasis, 'created');
 });

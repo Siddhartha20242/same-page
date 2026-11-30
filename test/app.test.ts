@@ -57,7 +57,7 @@ test('the deps read issue, changelog, linked pages, search results and page bodi
   const { deps } = fakeSite();
   const issue = await deps.loadIssue('PAY-1');
   assert.deepEqual([issue.summary, issue.status, issue.components], ['Migrate Payment API to v2', 'In Progress', ['payments']]);
-  assert.deepEqual(await deps.getTransition('PAY-1'), { at: '2026-10-01T00:00:00Z', by: 'Sam' });
+  assert.deepEqual(await deps.getTransition('PAY-1'), { at: '2026-10-01T00:00:00Z', by: 'Sam', basis: 'status' });
   assert.deepEqual((await deps.getRemoteLinkIds('PAY-1')).sort(), ['111', '222']);
   const found = await deps.searchPages(issue);
   assert.equal(found[0]?.text, 'Call POST /api/v1/charge');             // highlight markers stripped
@@ -86,7 +86,7 @@ test('the changelog is read from its LAST page so the most recent status change 
     '/rest/api/3/issue/PAY-1/changelog?startAt=0': { total: 150, values: many },
     '/rest/api/3/issue/PAY-1/changelog?startAt=50': { total: 150, values: [{ created: '2026-10-20T00:00:00Z', author: { displayName: 'Lee' }, items: [{ field: 'status' }] }] },
   });
-  assert.deepEqual(await deps.getTransition('PAY-1'), { at: '2026-10-20T00:00:00Z', by: 'Lee' });
+  assert.deepEqual(await deps.getTransition('PAY-1'), { at: '2026-10-20T00:00:00Z', by: 'Lee', basis: 'status' });
 });
 
 test('panel model for the demo scenario: R1 with a verified suggestion, R2 with an honest "needs a human"', async () => {
@@ -180,5 +180,5 @@ test('an item that never changed status uses its creation time as the staleness 
     return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
   };
   const deps = createDeps({ requestJira: respond as never, requestConfluence: respond as never });
-  assert.deepEqual(await deps.getTransition('PAY-1'), { at: '2026-11-28T10:00:00.000+0000', by: 'Dana' });
+  assert.deepEqual(await deps.getTransition('PAY-1'), { at: '2026-11-28T10:00:00.000+0000', by: 'Dana', basis: 'created' })   // 'created', so nothing downstream calls this a status change;
 });

@@ -538,7 +538,7 @@ const Finding = ({ f, first, task, onCreateTask, act, onApply, onSnooze, onDismi
   const applied = act?.status === 'applied';
   const hasFix = Boolean(f.suggestion?.after);
   const busy = act?.status === 'working';
-  const hint = ageHint({ pageEditedAt: f.evidence.docModifiedAt, itemChangedAt: f.evidence.ticketChangedAt });
+  const hint = ageHint({ pageEditedAt: f.evidence.docModifiedAt, itemChangedAt: f.evidence.ticketChangedAt, itemBasis: f.evidence.ticketChangedBasis });
   // The proof comes first (what was found, then both sides), then what to do. The explanation sits behind one button so a card stays short.
   return (
   <Box xcss={cardStyle}>
@@ -565,7 +565,8 @@ const Finding = ({ f, first, task, onCreateTask, act, onApply, onSnooze, onDismi
       <Box xcss={jiraSideStyle}>
         <Stack space="space.050">
           <Heading size="xsmall">{f.evidence.sourceLabel ?? 'Jira says'}</Heading>
-          <Text>{`${f.evidence.ticket ?? ''}${f.evidence.ticketChangedAt ? ` · status changed ${when(f.evidence.ticketChangedAt)}${f.evidence.ticketChangedBy ? ` by ${f.evidence.ticketChangedBy}` : ''}` : ''}`}</Text>
+          {/* An item that has never changed status is compared from when it was created, so the line must say "created", not "status changed". */}
+          <Text>{`${f.evidence.ticket ?? ''}${f.evidence.ticketChangedAt ? ` · ${f.evidence.ticketChangedBasis === 'created' ? 'created' : 'status changed'} ${when(f.evidence.ticketChangedAt)}${f.evidence.ticketChangedBy ? ` by ${f.evidence.ticketChangedBy}` : ''}` : ''}`}</Text>
         </Stack>
       </Box>
     </Inline>

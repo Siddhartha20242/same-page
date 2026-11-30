@@ -92,7 +92,7 @@ export const versionMismatch: Rule = {
         // moreStale: other lines on this page that also name a different version. After a person fixes one line the page counts as edited,
         // so the rest would stop being flagged; the panel says how many remain instead of letting that pass silently.
         page: { id: page.id, modifiedAt: page.modifiedAt, line: stale.line, snippet: stale.snippet, moreStale: new Set(versionsIn(page.text).filter((r) => r.version !== target && !r.historical && r.line !== stale.line).map((r) => r.line)).size },
-        workItem: { key: workItem.key, apiVersion: target, statusChangedAt: workItem.statusChangedAt, statusChangedBy: workItem.statusChangedBy },
+        workItem: { key: workItem.key, apiVersion: target, statusChangedAt: workItem.statusChangedAt, statusChangedBy: workItem.statusChangedBy, statusChangedBasis: workItem.statusChangedBasis },
       },
     }];
   },
@@ -170,7 +170,7 @@ export const statusClaim: Rule = {
         severity: this.severity,
         why: this.why,
         summary: `Page says ${key} is ${says}, but Jira says it is ${workItem.status}`,
-        evidence: { page: { id: page.id, modifiedAt: page.modifiedAt, line: i + 1, snippet: line.trim() }, workItem: { key, status: workItem.status, statusChangedAt: workItem.statusChangedAt, statusChangedBy: workItem.statusChangedBy } },
+        evidence: { page: { id: page.id, modifiedAt: page.modifiedAt, line: i + 1, snippet: line.trim() }, workItem: { key, status: workItem.status, statusChangedAt: workItem.statusChangedAt, statusChangedBy: workItem.statusChangedBy, statusChangedBasis: workItem.statusChangedBasis } },
       });
     });
     return out;
