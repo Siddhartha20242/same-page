@@ -107,6 +107,21 @@ test('the auditor\'s own verifier refuses an export that lists no entries but cl
   assert.equal(runVerifier({ samePageAudit: 1, entries: [], missing: [], totalEntries: 0, from: 0, startPrevHash: GENESIS, head: GENESIS }).code, 0);
 });
 
+test('an export built after the index was lost says so, instead of looking like an empty log', async () => {
+  // An export is built FROM the index, so losing that one key would otherwise produce a small, perfectly valid-looking bundle:
+  // zero entries, head at genesis, and the auditor's tool printing OK over a history that is all still in storage.
+  const kv = kvOf();
+  await fill(kv, 6);
+  kv.m.delete('ledger:head');
+
+  const bundle = await buildAuditExport(kv);
+  assert.equal(bundle.entries.length, 0);
+  assert.equal(bundle.beyondIndex, 0, 'the export must notice that entry 0 is in storage past the end the index claims');
+  const r = runVerifier(bundle);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index was rewound or lost/);
+});
+
 test('an export states the entries storage could not produce, and the verifier stops on them', async () => {
   const kv = kvOf();
   await fill(kv, 5);

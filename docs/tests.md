@@ -1,6 +1,6 @@
 # What the tests cover
 
-`npm test` runs 432 tests: all pass, none skipped. Everything runs offline, against fakes of the Atlassian APIs and four recorded real responses.
+`npm test` runs 433 tests: all pass, none skipped. Everything runs offline, against fakes of the Atlassian APIs and four recorded real responses.
 
 | Area | Files | What it checks |
 |---|---|---|
@@ -17,7 +17,7 @@
 | Review marks | `review` | One mark per finding (changing it replaces the old one), per-rule counts, a summary that warns below ten, and no time-saved number made from marks. |
 | Soft gate and weekly scan | `softgate` | Only a move to Done counts, one notice per set of blockers, names rules and a count and never page text; the scan keeps per-project counts and marks what is new. |
 | Gate | `gate`, `ruleCatalog` | Fail-open behaviour, cache rules, the refusal message, page-text redaction, per-rule severity settings. |
-| Security | `security`, `receipt`, `pin` | Permission-based redaction, the hash chain and tamper detection, the pin guard. |
+| Security | `security`, `receipt`, `pin`, `ledgerintegrity` | Permission-based redaction, the hash chain and tamper detection, the pin guard. `ledgerintegrity` covers the ways a log could report itself clean when it is not: a deleted or rewound index, a receipt for an entry that was never stored, an export that drops what it could not read, and concurrent writers. |
 | Agent tools, overview, byline | `tools`, `overview`, `platform` | Tool answers, the project overview, the page check. |
 | Demo data | `seeddeps` | Demo creation and resume after a partial failure. |
 

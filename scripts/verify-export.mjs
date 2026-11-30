@@ -15,6 +15,10 @@ if (Array.isArray(bundle.missing) && bundle.missing.length) {
   console.error(`BROKEN: the log claims ${bundle.totalEntries} entries but storage could not produce ${bundle.missing.length} of them: ${bundle.missing.slice(0, 20).join(', ')}${bundle.missing.length > 20 ? ', …' : ''}`);
   process.exit(1);
 }
+if (bundle.beyondIndex != null) {
+  console.error(`BROKEN: entry ${bundle.beyondIndex} is in storage but the index says the log ends before it. The index was rewound or lost, so this export does not show the whole log.`);
+  process.exit(1);
+}
 if (!bundle.entries.length) {
   if (bundle.totalEntries === 0 && bundle.head === GENESIS) { console.log('OK: an empty log (no entries have ever been recorded).'); process.exit(0); }
   console.error(`BROKEN: this export lists no entries but claims a log of ${bundle.totalEntries} with head ${String(bundle.head).slice(0, 12)}…`);

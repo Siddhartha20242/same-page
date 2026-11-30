@@ -7,6 +7,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildAuditExport } from '../src/ledgerExport.ts';
+import { verifyStored } from '../src/ledgerStore.ts';
 import { recordHandling } from '../src/handling.ts';
 
 const m = new Map();
@@ -29,4 +30,15 @@ const bad = join(dir, 'export-edited.json');
 writeFileSync(bad, JSON.stringify(forged));
 console.log(`2. Change one field of entry ${target} (the rule id) and verify again:\n   `, run(bad).out, '\n');
 
+// Deleting is not editing, and it used to be the way through. The index is one key: drop it and the log reads as empty,
+// and empty used to read as intact — a clean bill of health over a history that is all still sitting in storage.
+m.delete('ledger:head');
+const afterDelete = await verifyStored(store);
+const emptied = join(dir, 'export-after-delete.json');
+writeFileSync(emptied, JSON.stringify(await buildAuditExport(store)));
+console.log(`3. Edit nothing. Delete the log's index key, leaving all ${EVENTS.length} entries untouched in storage:`);
+console.log('    in the app:    ', afterDelete.ok ? 'VERIFIED — which would be wrong' : `refused — ${afterDelete.reason}`);
+console.log('    in the export: ', run(emptied).out, '\n');
+
 console.log('Every entry stores the hash of the one before it, so changing any past entry breaks the link from that point on.');
+console.log('Both checks also read one position past where the log claims to end, so deleting the index cannot pass as an empty log.');

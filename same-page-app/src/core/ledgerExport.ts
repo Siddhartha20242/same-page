@@ -12,6 +12,9 @@ export interface AuditExport {
   /** Positions the log claims to hold that storage could not produce. An export has to state its own holes: dropping an unreadable
    *  entry and saying nothing turns a gap into a shorter list, and a shorter list looks exactly like a complete one. */
   missing: number[];
+  /** Set when an entry exists past the end the index claims. An export is built FROM the index, so a lost or rewound index would
+   *  otherwise produce a small, perfectly valid-looking bundle — and a deleted history would export as "an empty log". */
+  beyondIndex?: number;
 }
 
 export async function buildAuditExport(kv: KV, { max = 200, now = () => new Date().toISOString() }: { max?: number; now?: () => string } = {}): Promise<AuditExport> {
@@ -24,5 +27,6 @@ export async function buildAuditExport(kv: KV, { max = 200, now = () => new Date
     if (e) entries.push({ seq: e.seq, prevHash: e.prevHash, at: e.at, ruleId: e.ruleId, issueKey: e.issueKey, evidenceHash: e.evidenceHash, entryHash: e.entryHash });
     else missing.push(i);
   }
-  return { samePageAudit: 1, exportedAt: now(), totalEntries: length, from, startPrevHash: entries[0]?.prevHash ?? '0'.repeat(64), head, entries, missing };
+  const past = await kv.get(`ledger:e:${length}`).catch(() => null);
+  return { samePageAudit: 1, exportedAt: now(), totalEntries: length, from, startPrevHash: entries[0]?.prevHash ?? '0'.repeat(64), head, entries, missing, ...(past ? { beyondIndex: length } : {}) };
 }
