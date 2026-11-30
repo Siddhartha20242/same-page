@@ -3,6 +3,7 @@ import ForgeReconciler, { Box, Button, Code, DynamicTable, Heading, Icon, Inline
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import type { PanelFinding, PanelModel, Span } from '../core/panelModel';
 import { ageHint } from '../core/ageHint';
+import { plural } from '../core/plural';
 
 // The resolvers answer with plain bodies; bridge types them as a wider union (body, void or body-with-metadata), so cast once here.
 const invoke = <T,>(name: string, payload?: Record<string, unknown>): Promise<T> => bridgeInvoke(name, payload) as unknown as Promise<T>;
@@ -449,7 +450,7 @@ const Lifecycle = ({ proposed, applied }: { proposed: boolean; applied: boolean 
   );
 };
 
-type LedgerView = { status: 'verified' | 'broken'; length: number; head: string; reason?: string; counts?: { seen: number; applied: number; dismissed: number; snoozed: number; reviewTasks: number; gateBlocks: number }; recent: { seq: number; ruleId: string; issueKey: string | null; entryHash: string; prevHash: string }[] };
+type LedgerView = { status: 'verified' | 'broken'; length: number; head: string; reason?: string; counts?: { seen: number; applied: number; dismissed: number; snoozed: number; reviewTasks: number; gateBlocks: number; gateWouldBlock: number; gateOverrides: number }; recent: { seq: number; ruleId: string; issueKey: string | null; entryHash: string; prevHash: string }[] };
 
 // The tamper-evident chain of applied fixes, read and re-verified on request. It proves the stored history was not edited or reordered;
 // it cannot stop someone with storage access from rewriting the whole chain, and it says so.
@@ -506,7 +507,11 @@ const AuditTrail = ({ autoOpen }: { autoOpen?: boolean }) => {
           <Tag text={`${l.counts.reviewTasks} sent to owners`} />
           <Tag text={`${l.counts.dismissed} dismissed`} />
           <Tag text={`${l.counts.snoozed} snoozed`} />
-          <Tag text={`${l.counts.gateBlocks} transitions refused`} />
+          <Tag text={`${plural(l.counts.gateBlocks, 'transition')} refused`} />
+          {/* In watch-only mode the count of what WOULD have been refused is the whole output of the mode, so it belongs here
+              and not only in the pilot report. Both are hidden at zero so an enforcing site sees no empty row. */}
+          {l.counts.gateWouldBlock ? <Tag text={`${plural(l.counts.gateWouldBlock, 'transition')} would have been refused (watch only)`} /> : null}
+          {l.counts.gateOverrides ? <Tag text={`${plural(l.counts.gateOverrides, 'transition')} let through by break glass`} /> : null}
         </Inline>
       ) : null}
       {rows.length ? (

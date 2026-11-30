@@ -436,3 +436,24 @@ The empty state's unchecked reason was going to get the same treatment, and that
 **Empty state, seen live for the first time.** Opened the panel on MOBL-1, which links two pages on a different Atlassian site. It reads "Nothing to check yet", says the related pages were found but are not readable with these permissions, tells the person how to point it at a version and a runbook, and offers both a paste-an-address field and Create demo data. It does not show a line of text from a page the viewer cannot read.
 
 **Both wording branches confirmed live on 3.36.0:** MOBL-58 (which really did change status) reads "status changed 11/28/2026", and SPGT-4 (which never has) reads "created 11/30/2026".
+
+
+## 2026-11-30: watch-only mode, proved and then fixed (Forge 3.37.0)
+
+Switched the site to watch-only, cloned SPGT-3 into SPGT-5 and moved it to Done. It went through, and the production log shows exactly the intended two steps:
+
+```
+same-page gate SPGT-5: BLOCK (live) 2437ms
+same-page gate SPGT-5: WATCH ONLY, would have refused
+same-page soft gate SPGT-5: commented
+```
+
+So the mode works: the gate reached BLOCK on the evidence, watch-only converted it to allow, and the soft gate still left its notice comment naming R1.
+
+**But the number it produces was invisible.** The gate-mode copy promises that watch-only "only counts the ones it would have blocked", and the count is kept (`gateWouldBlock`) and reported by the impact tool and the pilot report. The audit trail's counter row never showed it, because the panel's own `LedgerView` type listed a subset of the count fields and silently dropped `gateWouldBlock` and `gateOverrides` even though the resolver sends them. Someone evaluating the gate in watch-only mode would look at the panel, see "0 transitions refused", and have nothing to judge by. The whole output of the mode was missing from the screen it is read on.
+
+The same row also read "1 transitions refused", because it was the one counted noun in the app not going through a plural helper.
+
+Both fixed and verified live: the row now reads "2 transitions refused" and "1 transition would have been refused (watch only)", and a break-glass count appears the same way. Both new tags are hidden at zero, so an enforcing site sees no empty row.
+
+The site was put back into Enforce afterwards and the setting was confirmed on screen.
