@@ -25,7 +25,7 @@ Page text and work item fields are written by other people, so they are treated 
 - An environment variable switches the gate off completely (`SAME_PAGE_KILL`).
 
 ## Audit integrity
-Fixes and handling steps are written to a hash-chained log in Forge storage, with anchors that detect shortening or rewriting. Known limit: two writers appending at the same instant can, in a narrow window, lose one event; the chain stays valid ([limits.md](limits.md)).
+Fixes and handling steps are written to a hash-chained log in Forge storage, with anchors that detect shortening or rewriting. Deleting or rewinding the index key does not produce a clean report: verification reads one position past the stated end, and the auditor's `scripts/verify-export.mjs` refuses an export that lists no entries unless the log genuinely holds none. Known limit, measured rather than asserted: Forge has no conditional write on plain keys, so two writers appending at the same instant can still lose one event (5–7% of deliberately contended trials) or leave a chain that fails verification (0.5–1.0%). Neither is silent. Reproduce with `node scripts/stress-ledger.mjs 400 7`; both this version's and the previous version's numbers are in [limits.md](limits.md).
 
 ## Permissions
 The app requests Jira read and write work, Jira read user, Confluence read and write for pages, labels, content properties and permissions, Confluence search, and app storage. Each one's purpose is in the privacy policy. Two caveats a reviewer should know:

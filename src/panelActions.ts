@@ -43,7 +43,7 @@ export async function applySuggestion(
   if (!edit.ok) return { ok: false, reason: edit.reason };
   // Belt and braces: the page text on the flagged line must still be what the finding showed.
   if (storageToText(source.html).split('\n')[s.line - 1] !== s.before) return { ok: false, reason: 'The page changed since the check. Refresh the panel.' };
-  const body = buildPageUpdate({ page: { id: s.pageId, title: source.title }, newHtml: edit.html, currentVersion: source.version as number, issueKey, approver: approver ?? 'a user' });
+  const body = buildPageUpdate({ page: { id: s.pageId, title: source.title, parentId: source.parentId }, newHtml: edit.html, currentVersion: source.version as number, issueKey, approver: approver ?? 'a user' });
   const res = await putPage(s.pageId, body);
   if (!res.ok) return { ok: false, reason: res.status === 403 ? 'You do not have permission to edit that page.' : res.status === 409 ? 'Someone edited the page at the same time. Refresh and try again.' : `Confluence did not accept the edit (HTTP ${res.status}).` };
   return { ok: true, pageId: s.pageId, version: body.version.number, ruleId: f.ruleId, line: s.line, before: s.before, after: s.after };

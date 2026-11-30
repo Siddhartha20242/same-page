@@ -505,3 +505,44 @@ Both audits tried hard and failed to break these, which is worth as much as the 
 ### Still green after all of it
 
 425 tests, typecheck clean in both projects, `forge lint` clean. On production 3.39.0 the panel still reports 2 contradictions on MOBL-58, and the gate refused SPGT-4 with `BLOCK (live) 2294ms`, leaving it in Backlog and still usable as the spare filming item.
+
+## 2026-11-30: the five ledger findings, fixed and measured (Forge 3.40.0)
+
+The previous round listed five audit-log findings as "too large for the time left" and wrote them down instead of fixing them. That was the wrong call for the one feature this app stakes its word on, so they were taken one at a time. Each is now a test in `test/ledgerintegrity.test.ts`.
+
+### A deleted history read as "Chain intact"
+
+`headOf` falls back to `{length: 0}` when `ledger:head` is missing, so `verifyStored` ran its loop zero times and returned ok. Delete that one key and the panel showed **Chain intact** over a log whose every entry was still sitting in storage, unread and unreported. Verification now reads one position past the stated end: if an entry is there, the index is behind the log and that is said out loud, with a different message for an index that was rewound to hide the newest entries.
+
+The same hole was in the auditor's own tool. `scripts/verify-export.mjs` guarded its head check with `if (bundle.entries.length && …)`, so an export of an emptied log printed `OK: 0 entries`. It now refuses an export that lists nothing unless the log genuinely holds nothing, and `buildAuditExport` names the positions storage could not produce instead of quietly closing the gap.
+
+### Half of all contended appends broke the chain for good
+
+The old append wrote the index *before* reading its entry back. The writer that lost a race was therefore left holding an index pointing at its own overwritten entry, and its retry read that index and linked the next entry to a hash that is not in storage. A previous-hash mismatch that never heals, and that reads to anyone who looks as tampering.
+
+`scripts/stress-ledger.mjs` runs two to five writers racing on each of 400 trials against a store that yields at random points, and the old code was run through the same harness. Five seeds (7, 99, 4242, 31337, 2026), 400 trials each:
+
+| out of 400 contended trials | before (3.39.0) | now (3.40.0) |
+|---|---|---|
+| entries no longer form a valid chain | 196, 203, 204, 205, 197 (**~50%**) | 4, 2, 2, 4, 4 (0.5–1.0%) |
+| an append reported success but is not in the log | 169, 178, 182, 170, 169 (~43%) | 27, 21, 19, 23, 28 (5–7%) |
+| a receipt handed back for an entry never stored | same 43% | **0**, it throws instead |
+| the index left behind the entries | 7, 10, 8, 7, 8 | **0** |
+
+What changed: a position another writer has taken is stepped over, never written through; the hash to link to is read out of the previous entry rather than out of the index; the index is published only after the entry is confirmed, and the position is checked once more afterwards because a writer that passed its own occupancy check can still land on top of us. Stepping over a taken position no longer counts as a failed attempt, which is why the 28% of appends that used to give up is now zero.
+
+The residual is real: a simultaneous write can still lose one event and can still leave a chain that fails verification. It is never silent — the panel says the chain is broken rather than showing a clean trail — and both sets of numbers are in [limits.md](limits.md). The old claim there, "the chain stays valid", was wrong and has been replaced by the measurement.
+
+### The open parentId question, settled by not asking it
+
+The last round left this open: `buildPageUpdate` omitted `parentId`, and if `PUT /wiki/api/v2/pages/{id}` reads an omitted parent as "move to the space root", every Apply would reparent the page. The docs do not say, and the one page available to test on is a demo page whose edit date is the staleness baseline, so testing it live would have taken the gate demo down with it.
+
+So the question was removed instead of answered: `getPageSource` now reads the page's `parentId` along with its body, and the update sends that parent back unchanged. Whatever the endpoint's default is, the request asks for the parent the page already has. When the parent is unknown the field is left out rather than guessed at.
+
+### Break glass no longer promises a record it did not make
+
+The grant screen says the override is "recorded permanently in the audit trail". The seal was best effort and its failure was swallowed, so that sentence could be false. A failed seal is now returned to the panel, shown to the administrator in plain words, and logged; the override itself still stands, because refusing an administrator's emergency over a storage hiccup helps nobody.
+
+### Verified live on 3.40.0
+
+432 tests, typecheck clean in both projects, `forge lint` clean. On production: MOBL-58 still reports **2 contradictions found**; the Audit trail tab on the real production ledger reports **Chain intact, 6 sealed entries** (so the new check passes on real data, not only in tests); and SPGT-4 was taken to Done and refused — `same-page gate SPGT-4: BLOCK (live) 3069ms`, inside the 6000 ms budget, status still Backlog. The panel's "which side first" line also read correctly on a work item created today: "the work item was created today … not a wide enough gap to say which side is out of date."

@@ -52,13 +52,18 @@ export function applyProposal({ html, proposal, target }: { html: string; propos
 }
 
 // Body for PUT /wiki/api/v2/pages/{id}. The version message makes the change traceable and revertible.
-export interface PageUpdateInput { page: { id: string | number; title: string }; newHtml: string; currentVersion: number; issueKey: string; approver: string }
+// The page's CURRENT parent is sent back unchanged when we know it. Atlassian does not document what an omitted parentId
+// means on this endpoint, and one reading is "move to the space root", which would silently reparent every page an Apply
+// touches. Stating the parent we read a moment ago makes the answer to that question irrelevant: whatever the default is,
+// this request asks for the parent the page already has. When the parent is unknown, the field is left out rather than guessed.
+export interface PageUpdateInput { page: { id: string | number; title: string; parentId?: string | null }; newHtml: string; currentVersion: number; issueKey: string; approver: string }
 
 export function buildPageUpdate({ page, newHtml, currentVersion, issueKey, approver }: PageUpdateInput) {
   return {
     id: String(page.id),
     status: 'current' as const,
     title: page.title,
+    ...(page.parentId != null && page.parentId !== '' ? { parentId: String(page.parentId) } : {}),
     body: { representation: 'storage' as const, value: newHtml },
     version: { number: currentVersion + 1, message: `Same Page: version fix for ${issueKey}, approved by ${approver}` },
   };

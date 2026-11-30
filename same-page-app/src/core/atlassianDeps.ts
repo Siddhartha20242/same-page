@@ -20,7 +20,10 @@ const statusOf = (e: unknown): number | undefined => (e as HttpError | undefined
 
 /** Light metadata from a Confluence search: the excerpt stands in for the body until the page is fetched. */
 export interface SearchHit { id: string; title: string; text: string; modifiedAt?: string; labels: string[] }
-export interface PageSource { id: string; title: string; html: string; version: number | null }
+// parentId travels with the source so an Apply can state the page's parent back to Confluence instead of omitting it. The v2
+// update endpoint does not document what an omitted parentId means, and "move to the space root" is a plausible reading, so
+// the safe move is never to leave it out: an approved edit must change the line it was approved for and nothing else.
+export interface PageSource { id: string; title: string; html: string; version: number | null; parentId?: string | null }
 export interface PageBody { title: string; text: string; modifiedAt: string; lastEditorId: string | null; labels: string[] }
 export type AtlassianDeps = ReturnType<typeof createDeps>;
 
@@ -104,7 +107,7 @@ export function createDeps({ requestJira, requestConfluence }: { requestJira: Re
       if (!ID_RE.test(String(id))) return null;
       try {
         const page = await wiki(`/wiki/api/v2/pages/${id}?body-format=storage`);
-        return { id: String(page.id ?? id), title: page.title ?? '', html: page.body?.storage?.value ?? '', version: page.version?.number ?? null };
+        return { id: String(page.id ?? id), title: page.title ?? '', html: page.body?.storage?.value ?? '', version: page.version?.number ?? null, parentId: page.parentId != null ? String(page.parentId) : null };
       } catch (e) { if (statusOf(e) === 403 || statusOf(e) === 404) return null; throw e; }
     },
 

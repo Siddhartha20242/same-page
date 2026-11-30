@@ -92,8 +92,25 @@ We have not load tested the app. The limits above are budgets chosen to stay ins
 | Link a page | One page address at a time, on the same site only, and only if the person can read it. |
 | Number words | Fixed phrases and number words right before a unit ("thirty minutes", "half an hour", "1h30m", "an hour and a half"). Looser wording ("a short while") is not read. |
 
-## The audit log under simultaneous writes
-Forge storage cannot do a conditional write on a plain key, so the ledger cannot make an append atomic. Each writer reads its entry back and appends again if a concurrent writer took the same sequence number. The chain stays valid, but if an overwrite lands after the read-back one of the two events is lost, and nothing reports it. Making it airtight needs declared storage entities (a manifest change); that is not done.
+## The audit log under simultaneous writes (measured 2026-11-30)
+Forge storage cannot do a conditional write on a plain key, so an append cannot be made atomic. An earlier version of this section claimed "the chain stays valid" under concurrent writes. **That claim was wrong**, and the measurement below is what replaced it.
+
+What an append does now: it never writes over a position another writer has taken, it reads the hash to link to out of the previous *entry* rather than out of the index key, and it looks at its own position once more after publishing the index, because a writer that passed its occupancy check a moment earlier can still land on top of it. It throws rather than return an entry it could not store, so the Apply path never anchors a receipt for an entry no auditor can find.
+
+`node scripts/stress-ledger.mjs 400 <seed>` runs two to five writers racing on each of 400 trials against a store that yields at random points. Both columns below are measured, over the same five seeds (7, 99, 4242, 31337, 2026); "before" is the 3.39.0 code run through the same harness.
+
+| out of 400 trials | before (3.39.0) | now |
+|---|---|---|
+| entries no longer form a valid chain | **49–51%** | **0.5–1.0%** |
+| an append reported success but its entry is not in the log | 42–46% | 5–7% |
+| a receipt was handed back for an entry that was never stored | 42–46% | **0%**, by construction: it throws instead |
+| the index was left behind the entries | 1.8–2.5% | 0% |
+
+The first row is the one that mattered. Writing the index before confirming the entry left the losing writer holding a pointer to its own vanished entry, and its retry then linked the next entry to a hash that is not in storage: a break that never heals and reads, forever, as tampering. Half of all contended trials ended that way.
+
+That store yields far more aggressively than a network call does, so these are a pessimistic upper bound rather than an expected rate; two people would have to act on the same site inside the same few milliseconds. The residual is real all the same: **a simultaneous write can still lose one event, and can still leave a chain that fails verification.** It is reported honestly when it happens — the panel says the chain is broken rather than showing a clean trail — and it is never silent. Closing it completely needs a conditional write, which means declared storage entities and a manifest change; that is not done.
+
+What the log will **not** do, and what is tested for in `test/ledgerintegrity.test.ts`: report a verified log when the index key is missing and entries remain, accept an index rewound to hide the newest entries, hand back a receipt for an entry that is not stored, or export a bundle that quietly omits the entries storage could not produce. `scripts/verify-export.mjs` refuses an export listing no entries unless the log genuinely holds none.
 
 ## Wording the number and date rules do and do not read (2026-11-07)
 Read: "2 hours", "120 mins", "2h", "7200 seconds", "two hrs", "half an hour", "1h30m", "an hour", "25 megabytes", and the verbs "expires", "times out", "timed out", "valid for", "lasts" and "lives for". A value that is the same in other words never fires.

@@ -350,9 +350,12 @@ resolver.define('grantBreakGlass', async ({ payload, context }: Req<{ reason?: s
   if (!(await canOverride(issueKey))) return { ok: false, reason: 'Only a project administrator or a Jira administrator can use break glass.' };
   const g = await grantOverride(store, { issueKey, reason: payload?.reason, by: context?.accountId });
   if (!g.ok) return { ok: false, reason: g.why };
-  await recordHandling(store as KV, { event: 'OVERRIDE', ruleId: 'GATE', issueKey, note: `reason: ${g.override.reason}`, by: context?.accountId });
+  // "Recorded permanently in the audit trail" is the promise this screen makes, so a seal that did not happen is reported, not swallowed.
+  // The override still stands: an administrator is holding an emergency, and refusing it because storage hiccuped helps nobody.
+  const sealed = await recordHandling(store as KV, { event: 'OVERRIDE', ruleId: 'GATE', issueKey, note: `reason: ${g.override.reason}`, by: context?.accountId });
+  if (!sealed) console.log(`same-page break glass: granted on ${issueKey} but NOT recorded in the audit trail`);
   await clearGate(issueKey);
-  return { ok: true, until: g.override.until };
+  return { ok: true, until: g.override.until, sealed };
 });
 resolver.define('revokeBreakGlass', async ({ context }: Req) => {
   const issueKey = issueKeyOf(context);
@@ -469,8 +472,8 @@ export const validator = async (event: { issue?: { key?: string }; user?: { acco
     const ov = await activeOverride(store, issueKey);
     if (ov) {
       await bump(store, 'gateOverrides');
-      await recordHandling(store as KV, { event: 'OVERRIDE_USED', ruleId: 'GATE', issueKey, note: 'transition allowed by break-glass override' });
-      console.log(`same-page gate ${issueKey}: ALLOWED by break-glass override`);
+      const sealed = await recordHandling(store as KV, { event: 'OVERRIDE_USED', ruleId: 'GATE', issueKey, note: 'transition allowed by break-glass override' });
+      console.log(`same-page gate ${issueKey}: ALLOWED by break-glass override${sealed ? '' : ' (NOT recorded in the audit trail)'}`);
       final = { result: true, watched: false };
     }
   }

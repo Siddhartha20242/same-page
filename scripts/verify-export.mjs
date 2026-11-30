@@ -8,7 +8,20 @@ const file = process.argv[2];
 if (!file) { console.error('usage: node scripts/verify-export.mjs export.json'); process.exit(2); }
 const bundle = JSON.parse(readFileSync(file, 'utf8'));
 if (bundle.samePageAudit !== 1 || !Array.isArray(bundle.entries)) { console.error('not a Same Page audit export'); process.exit(2); }
+const GENESIS = '0'.repeat(64);
+// An export that lists no entries used to skip every check below and print OK. That is the worst possible answer: an emptied or
+// rewound log exports as zero entries, and the auditor's own tool blesses it. Nothing is OK unless the export says so and proves it.
+if (Array.isArray(bundle.missing) && bundle.missing.length) {
+  console.error(`BROKEN: the log claims ${bundle.totalEntries} entries but storage could not produce ${bundle.missing.length} of them: ${bundle.missing.slice(0, 20).join(', ')}${bundle.missing.length > 20 ? ', …' : ''}`);
+  process.exit(1);
+}
+if (!bundle.entries.length) {
+  if (bundle.totalEntries === 0 && bundle.head === GENESIS) { console.log('OK: an empty log (no entries have ever been recorded).'); process.exit(0); }
+  console.error(`BROKEN: this export lists no entries but claims a log of ${bundle.totalEntries} with head ${String(bundle.head).slice(0, 12)}…`);
+  process.exit(1);
+}
 const r = verifyChain(bundle.entries, { startSeq: bundle.from, startPrevHash: bundle.startPrevHash });
 if (!r.ok) { console.error(`BROKEN at entry ${r.brokenAt}: ${r.reason}`); process.exit(1); }
-if (bundle.entries.length && r.head !== bundle.head) { console.error('The last entry does not match the stated head.'); process.exit(1); }
+if (bundle.from + bundle.entries.length !== bundle.totalEntries) { console.error(`BROKEN: the export ends at entry ${bundle.from + bundle.entries.length - 1} but the log claims ${bundle.totalEntries} entries.`); process.exit(1); }
+if (r.head !== bundle.head) { console.error('BROKEN: the last entry does not match the stated head.'); process.exit(1); }
 console.log(`OK: ${bundle.entries.length} entries (${bundle.from} to ${bundle.from + bundle.entries.length - 1} of ${bundle.totalEntries}), head ${bundle.head.slice(0, 12)}…`);

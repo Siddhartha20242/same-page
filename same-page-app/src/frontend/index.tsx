@@ -634,7 +634,13 @@ const BreakGlass = ({ override, hasBlocker, onChanged }: { override?: { until: s
   const [busy, setBusy] = useState(false);
   const go = async (fn: 'grantBreakGlass' | 'revokeBreakGlass') => {
     setBusy(true); setMsg(null);
-    try { const r = await invoke<ActionReply>(fn, { reason }); if (r?.ok === false) setMsg(r.reason ?? 'Not done.'); else { setOpen(false); onChanged(); } } catch { setMsg('Not done. Try again.'); }
+    try {
+      const r = await invoke<ActionReply & { sealed?: boolean }>(fn, { reason });
+      if (r?.ok === false) setMsg(r.reason ?? 'Not done.');
+      // This screen promises the override is recorded permanently. When the seal failed, say so instead of closing on a quiet success.
+      else if (r?.sealed === false) { setMsg('The override is active, but it could not be written to the audit trail: storage refused it. This use of break glass is NOT recorded. Tell a site administrator.'); onChanged(); }
+      else { setOpen(false); onChanged(); }
+    } catch { setMsg('Not done. Try again.'); }
     setBusy(false);
   };
   if (override) return (

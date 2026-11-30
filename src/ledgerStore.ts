@@ -15,20 +15,46 @@ export interface AnchorRecord { ledgerLength: number; ledgerHead: string }
 const HEAD = 'ledger:head';
 const entryKey = (seq: number) => `ledger:e:${seq}`;
 
-// Two requests can append at once. Forge storage has no conditional write on plain keys, so each writer reads its entry back: if a concurrent writer took the same
-// sequence number, the writer whose entry was overwritten appends again after it. The chain always stays valid. A narrow window remains (an overwrite landing after the
-// read-back), in which one event can be lost; docs/limits.md says so.
-const APPEND_TRIES = 3;
+// Two requests can append at once. Forge storage has no conditional write on plain keys, so a writer reads its entry back and publishes the head
+// pointer ONLY after confirming that the entry in storage is its own. Order matters: writing the head first and checking afterwards leaves the loser
+// holding a head key that names an entry which no longer exists, and on its next try it chains onto that vanished hash — a previous-hash mismatch
+// that never heals and reads, forever, as tampering. So a writer that lost the race chains onto the entry that actually landed, never onto the head key.
+// A narrow window remains (an overwrite landing between the read-back and the head write), in which one event can be lost; docs/limits.md says so.
+const APPEND_TRIES = 5;
+const MAX_SCAN = 12;
 export async function appendToStore(kv: KV, finding: Pick<Finding, 'ruleId' | 'evidence'>, now?: () => string): Promise<LedgerEntry> {
-  let entry!: LedgerEntry;
-  for (let attempt = 0; attempt < APPEND_TRIES; attempt++) {
+  let at = 0;
+  let scans = 0;
+  for (let attempt = 0; attempt < APPEND_TRIES;) {
     const head: LedgerHead = (await kv.get(HEAD)) ?? { length: 0, head: GENESIS };
-    entry = nextEntry({ seq: head.length, prevHash: head.head }, finding, now);
-    await kv.set(entryKey(entry.seq), entry);
-    await kv.set(HEAD, { length: entry.seq + 1, head: entry.entryHash });
-    if ((await kv.get(entryKey(entry.seq)))?.entryHash === entry.entryHash) return entry;
+    const seq = Math.max(at, head.length);
+
+    // Never write over a position somebody else has taken. Overwriting loses their event, and worse, a later entry may already
+    // link to the entry being replaced, which breaks the log for good. An occupied position means "move along", not "push past".
+    // Stepping over a taken position is not a failed attempt, or a busy moment would spend all the tries before writing anything.
+    if (await kv.get(entryKey(seq))) { at = seq + 1; if (++scans > MAX_SCAN) break; continue; }
+    attempt++;
+
+    // The index gives the POSITION; the hash to link to is read from the entry itself, because an index key can be left naming
+    // an entry a concurrent writer has since replaced. Storage is the authority. When the previous entry is missing the log is
+    // already broken, so the index's hash is all there is: verification then reports the gap rather than this append hiding it.
+    let prevHash = seq === 0 ? GENESIS : head.head;
+    if (seq > 0) {
+      const prev: LedgerEntry | undefined = await kv.get(entryKey(seq - 1));
+      if (typeof prev?.entryHash === 'string') prevHash = prev.entryHash;
+    }
+    const entry = nextEntry({ seq, prevHash }, finding, now);
+    await kv.set(entryKey(seq), entry);
+    if ((await kv.get(entryKey(seq)))?.entryHash !== entry.entryHash) { at = seq + 1; continue; }
+    await kv.set(HEAD, { length: seq + 1, head: entry.entryHash });
+    // Looked at once more on purpose. A writer that passed its own occupancy check just before ours can still land on top of us
+    // after we read back, and without this the event would be reported as recorded while no longer being in the log.
+    if ((await kv.get(entryKey(seq)))?.entryHash !== entry.entryHash) { at = seq + 1; continue; }
+    return entry;
   }
-  return entry;
+  // Never hand back an entry that is not in the log. The Apply path anchors the hash it gets back onto the Jira work item as a receipt, and a
+  // receipt pointing at an entry no auditor can find reads later as a rewritten history. Callers treat sealing as best effort and log the failure.
+  throw new Error('could not append to the audit log: another writer took the same position three times');
 }
 
 export async function headOf(kv: KV): Promise<LedgerHead> { return (await kv.get(HEAD)) ?? { length: 0, head: GENESIS }; }
@@ -44,7 +70,23 @@ export async function verifyStored(kv: KV, { pageSize = 100 }: { pageSize?: numb
     if (!v.ok) return v;
     prevHash = v.head;
   }
-  return prevHash === head ? { ok: true, length, head } : { ok: false, reason: 'head pointer does not match the last entry' };
+  if (prevHash !== head) return { ok: false, reason: 'head pointer does not match the last entry' };
+  // The entries ARE the log; `ledger:head` is only an index into them. Without this one read, losing or rewinding that single key
+  // would read as a verified EMPTY log: headOf falls back to length 0, the loop above runs zero times, and every surviving entry
+  // goes unread and unreported. A clean bill of health for a deleted history is the one answer an audit trail must never give,
+  // so we always look one position past the stated end.
+  let past: LedgerEntry | undefined;
+  try { past = await kv.get(entryKey(length)); } catch { past = undefined; }
+  if (past) {
+    const continues = past.prevHash === prevHash && past.seq === length;
+    return {
+      ok: false,
+      reason: continues
+        ? `the index says the log holds ${length} ${length === 1 ? 'entry' : 'entries'}, but entry ${length} is in storage and links on correctly: the index is behind the log (a lost index key, or an append still in flight)`
+        : `entry ${length} is in storage but does not belong at the end of this log: the index was rewound or history was rewritten`,
+    };
+  }
+  return { ok: true, length, head };
 }
 
 // After a release is anchored, drop the stored evidence text for old entries. The chain and anchors still verify.
