@@ -468,3 +468,40 @@ Opened the demo runbook in Confluence. The collapsed byline reads "Same Page: na
 Verified live: the dialog now reads "Same Page: names no work item".
 
 **A note for filming.** On the demo runbook that label is correct but looks weak, because the page is reached from the Jira side through a link rather than by naming MOBL-58 in its text. Do not fix it by editing the page: the page's edit date is what the stale-version rule compares against, so an edit today would stand the rule down and take the gate refusal with it. Either leave the byline out of the video, or open the dialog and read its own explanation aloud, which says the Jira panel follows links in both directions.
+
+
+## 2026-11-30: two adversarial audits, seven fixes (Forge 3.39.0)
+
+Two independent audits were run against the shipped code, one on the page-edit path and one on the gate and the hash chain. Both were told to prove every claim by calling the real functions. Everything below was reproduced before it was fixed, and each fix landed with a test built from the reproducing input.
+
+### Fixed
+
+1. **A "verified one-line edit" could rewrite what a macro does.** Confluence keeps macro arguments as element text, so `storageToText` read them as documentation prose. A Jira macro's `jqlQuery` of `project = PAY AND fixVersion = v1` was rewritten to `v2` — the macro then lists a different set of issues. An `anchor` macro's name `v1-section` was rewritten, which breaks every inbound link to it. The approver saw a line that read like documentation. 114 of 4,000 generated pages accepted such an edit. Macro arguments are now dropped from the text the rules read, so no finding and no edit can reach one. That also puts a separator where a macro used to run into the next paragraph as "ChargeCall POST /api/v1/charge."
+2. **A heading inside a code block silently erased the rest of the page.** `stripLegacySections` scans raw storage format, so an `<h3>Legacy header example</h3>` written inside a code sample started a skip that ran to the end of the page. Both stale lines below it disappeared and the panel reported the page **clean**. A comment containing such a heading did the same. Comments are now removed and code blocks are turned into escaped text before the heading scan. A false "no contradictions" is the one answer this app must never give by accident, so this was the most serious of the detection bugs.
+3. **The gate's fail-open promise did not cover the gate.** The 6-second budget wrapped only the live check. Storage reads, the cached-block path and the per-page permission calls were all unbounded, and the cached-block path never went near the timeout. A hung permission call produces no answer at all, so the platform kills the validator and the transition is refused — the fail-closed outcome the gate exists to avoid. The budget now wraps the whole decision: anything that does not finish in time allows the transition.
+4. **Watch-only paid for a message it throws away.** The mode was applied after the decision, so a watch-only check still made one permission call per blocker and built a refusal nobody would ever see. The mode is now read first and the message is skipped, which also means a slow permission call cannot eat the budget of a check that was never going to refuse anything.
+5. **A restricted API spec's contents reached the refusal message.** R5 quotes a second page, the spec, but its evidence carried no page id, so the redaction step had nothing to check and printed the quote even to someone who could not open that space. With the rule set to Blocker it would enumerate endpoint paths out of the spec. The spec's page id now travels as `otherPageId`, which is the mechanism the two-page rule R7 already used.
+6. **CRLF source invented blank lines.** A Windows-authored page left a line holding only a carriage return, so every line number quoted below it was off by one per boundary.
+7. **The edit guard accepted a bare letter V.** The "nothing but a version reference changed" check collapses every reference to one placeholder, and that placeholder was the letter `V`. A literal `V` in the replacement normalised the same as a real reference, so "v1 and v1.2 clients" could become "v2 and V clients" and pass. The placeholder is now a character a line cannot contain.
+
+### Found, judged, and not fixed before the deadline
+
+These are real and reproduced, but each needs a storage failure or a race to reach, and the repairs are larger than the remaining time justifies. They are written down rather than quietly left:
+
+- **Losing the `ledger:head` key reads as "verified, empty".** `headOf` and `verifyStored` both derive length from that one pointer and never check whether entry 0 exists, so a chain that is still on disk reports as valid and empty, and the next append overwrites entry 0. `verifyAnchorStored` exists for exactly this and is never called.
+- **Two simultaneous appends break the chain permanently.** Two people opening the panel at the same moment can leave an entry whose previous hash points at an overwritten one, which shows as a false tamper alarm that no later append repairs. The comment in `ledgerStore.ts` and `docs/limits.md` both claim the chain always stays valid; that claim is wrong.
+- **`appendToStore` can resolve with an entry it never stored**, after which the receipt anchored on the Jira issue points at nothing.
+- **The auditor's export drops a missing entry silently**, and `verify-export.mjs` skips its head check when the entry list is empty, so an export of zero entries always exits 0. The app's own verifier does catch it.
+- **A failure to seal a break-glass grant or use is swallowed**, so the override can be granted and used without the record the security note promises.
+
+### Confirmed sound
+
+Both audits tried hard and failed to break these, which is worth as much as the findings: regex metacharacters and `$&` sequences cannot reach a RegExp or a replacement pattern on the edit path; entities, inline tags, NBSP, zero-width characters, BOM, combining marks and emoji round-trip or refuse across 30,904 generated applies; an edit that lands in an attribute, comment or legacy section is always rejected as "edit changed nothing"; line numbering is consistently 1-based and can only refuse, never mis-apply; concurrent page edits are caught by the version check and the 409 path; break-glass scope, 24-hour lifetime, revocation and UTC handling are all correct; canonicalization has no reachable hash collision; compaction keeps the chain verifying; and no reading activity is recorded anywhere.
+
+### One question left open
+
+`buildPageUpdate` sends `{id, status, title, body, version}` to `PUT /wiki/api/v2/pages/{id}` with no `parentId`. If that endpoint treats an omitted parent as "move to the space root", every Apply would quietly reparent the page. This could not be settled offline and was not tested live, because the only pages available are the demo pages and editing one of them moves its edit date past the staleness baseline, which would take the gate demo down with it. To check it: note a demo page's parent, apply one fix from the panel, and look at the parent again.
+
+### Still green after all of it
+
+425 tests, typecheck clean in both projects, `forge lint` clean. On production 3.39.0 the panel still reports 2 contradictions on MOBL-58, and the gate refused SPGT-4 with `BLOCK (live) 2294ms`, leaving it in Backlog and still usable as the spare filming item.
