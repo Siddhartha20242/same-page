@@ -455,12 +455,15 @@ export const validator = async (event: { issue?: { key?: string }; user?: { acco
   // Emergency off switch, set by the developer per environment: `forge variables set SAME_PAGE_KILL 1 -e <env>`. Everything is then allowed.
   if (process.env.SAME_PAGE_KILL === '1') { console.log(`same-page gate ${issueKey}: allow (disabled by SAME_PAGE_KILL)`); return { result: true }; }
   const started = Date.now();
+  // The mode is read FIRST: in watch-only the refusal message is discarded, so the per-page permission calls that build it
+  // are not worth paying for, and a slow one must not eat the budget of a check that is never going to refuse anything.
+  const mode = toGateMode(await store.get(GATE_MODE_KEY).catch(() => null));
   const d = await decideTransition({
-    issueKey, store, canView: canViewAs(event?.user?.accountId),
+    issueKey, store, canView: canViewAs(event?.user?.accountId), needMessage: mode === 'enforce',
     live: async () => snapshotFromModel(filterModelByTriage(withSeverities(await buildPanelModel(issueKey, { ...appDeps(), rules: await rulesNow() }) as never, await overridesNow()) as never, await loadTriage(issueKey, store)) as never),
   });
   console.log(`same-page gate ${issueKey}: ${d.result ? 'allow' : 'BLOCK'} (${d.basis}) ${Date.now() - started}ms${d.note ? ` ${d.note}` : ''}`);
-  let final = applyGateMode(d, toGateMode(await store.get(GATE_MODE_KEY).catch(() => null)));
+  let final = applyGateMode(d, mode);
   if (!final.result) {
     // Break glass: a project administrator allowed this one work item through, with a reason, for a limited time. It is recorded each time it is used.
     const ov = await activeOverride(store, issueKey);

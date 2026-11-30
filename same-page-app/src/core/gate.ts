@@ -79,8 +79,11 @@ export async function redactFor(blockers: GateBlocker[], canView?: CanView): Pro
   }));
 }
 
-const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
-  Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('gate check timed out')), ms))]);
+const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> => {
+  let t: ReturnType<typeof setTimeout>;
+  // The timer is cleared either way, so a finished check never leaves one pending behind it.
+  return Promise.race([p, new Promise<T>((_, rej) => { t = setTimeout(() => rej(new Error('gate check timed out')), ms); })]).finally(() => clearTimeout(t));
+};
 
 export interface DecideOptions {
   issueKey: string;
@@ -94,6 +97,8 @@ export interface DecideOptions {
   budgetMs?: number;
   /** Permission check for the person making the transition; without it the message withholds all page text. */
   canView?: CanView;
+  /** False in watch-only mode: the refusal message is never shown, so the permission checks behind it are not worth paying for. */
+  needMessage?: boolean;
 }
 
 const readSnapshot = async (store: GateStore, issueKey: string): Promise<GateSnapshot | null> => {
@@ -103,31 +108,46 @@ const readSnapshot = async (store: GateStore, issueKey: string): Promise<GateSna
   } catch { return null; }
 };
 
-const verdict = async (issueKey: string, s: GateSnapshot, basis: 'cache' | 'live', canView?: CanView): Promise<GateDecision> =>
-  s.blockers.length ? { result: false, errorMessage: formatBlockMessage(issueKey, await redactFor(s.blockers, canView)), basis } : { result: true, basis };
+const verdict = async (issueKey: string, s: GateSnapshot, basis: 'cache' | 'live', canView?: CanView, needMessage = true): Promise<GateDecision> => {
+  if (!s.blockers.length) return { result: true, basis };
+  // Watch-only mode throws the message away, so it must not pay for the per-page permission calls that build it.
+  if (!needMessage) return { result: false, basis };
+  return { result: false, errorMessage: formatBlockMessage(issueKey, await redactFor(s.blockers, canView)), basis };
+};
 
-export async function decideTransition({ issueKey, store, live, now = Date.now, maxAgeMs = 5 * 60_000, budgetMs = 6000, canView }: DecideOptions): Promise<GateDecision> {
+/** FAIL OPEN is the whole contract, so the budget covers the entire decision, not just the live check.
+ *  Storage reads, the cached path and the per-page permission calls can all hang; any of them running long allows the transition. */
+export async function decideTransition(opts: DecideOptions): Promise<GateDecision> {
+  const budgetMs = opts.budgetMs ?? 6000;
+  try {
+    return await withTimeout(decide(opts), budgetMs);
+  } catch (e) {
+    return { result: true, basis: 'fail-open', note: `check did not finish in ${budgetMs}ms (${e instanceof Error ? e.message : 'unknown'}); allowed` };
+  }
+}
+
+async function decide({ issueKey, store, live, now = Date.now, maxAgeMs = 5 * 60_000, budgetMs = 6000, canView, needMessage = true }: DecideOptions): Promise<GateDecision> {
   const cached = await readSnapshot(store, issueKey);
   const fresh = cached !== null && now() - Date.parse(cached.at) <= maxAgeMs;
 
   // A fresh "all clear" is trusted as is: it can only be wrong by being slightly late, and late means allowed, which is the safe side.
-  if (cached && fresh && cached.blockers.length === 0) return await verdict(issueKey, cached, 'cache', canView);
+  if (cached && fresh && cached.blockers.length === 0) return await verdict(issueKey, cached, 'cache', canView, needMessage);
 
   if (live) {
     try {
       const snap = await withTimeout(live(), budgetMs);
       if (snap) {
         try { await store.set(gateKey(issueKey), snap); } catch { /* caching is best effort */ }
-        return await verdict(issueKey, snap, 'live', canView);
+        return await verdict(issueKey, snap, 'live', canView, needMessage);
       }
       return { result: true, basis: 'fail-open', note: 'not checkable (no target version found), so nothing to enforce' };
     } catch (e) {
       // Live failed. Only a FRESH cached block may still stop the transition; anything staler is not evidence.
-      if (cached && fresh) return await verdict(issueKey, cached, 'cache', canView);
+      if (cached && fresh) return await verdict(issueKey, cached, 'cache', canView, needMessage);
       return { result: true, basis: 'fail-open', note: `check failed (${e instanceof Error ? e.message : 'unknown'}); allowed` };
     }
   }
 
-  if (cached && fresh) return await verdict(issueKey, cached, 'cache', canView);
+  if (cached && fresh) return await verdict(issueKey, cached, 'cache', canView, needMessage);
   return { result: true, basis: 'fail-open', note: 'no recent check available; allowed' };
 }

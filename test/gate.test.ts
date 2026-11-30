@@ -111,3 +111,46 @@ test('redaction is per page: a visible page is quoted even when another is hidde
   assert.match(msg, /Payment Runbook/);
   assert.ok(!/Secret/.test(msg));
 });
+
+test('fail open covers the WHOLE decision, not only the live check', async () => {
+  // The budget used to wrap live() alone, so a hanging permission check or storage read held the transition until the
+  // platform killed the validator: no {result:true} is produced that way, which is the fail-CLOSED path the gate exists to avoid.
+  const hang = new Promise<never>(() => {});
+  const never: GateStore = { get: () => hang, set: async () => {} };
+  const began = Date.now();
+  const onSlowStore = await decideTransition({ issueKey: 'PAY-1', store: never, budgetMs: 60 });
+  assert.equal(onSlowStore.result, true);
+  assert.equal(onSlowStore.basis, 'fail-open');
+
+  // A fresh cached BLOCK used to skip withTimeout entirely; the permission check behind the message could hang forever.
+  const onSlowCanView = await decideTransition({
+    issueKey: 'PAY-1', store: memStore({ [gateKey('PAY-1')]: snap() }), now: () => T0, budgetMs: 60, canView: () => hang,
+  });
+  assert.equal(onSlowCanView.result, true);
+  assert.equal(onSlowCanView.basis, 'fail-open');
+  assert.match(onSlowCanView.note ?? '', /did not finish in 60ms/);
+  assert.ok(Date.now() - began < 5000, 'both answered from the budget, not from waiting on the hang');
+});
+
+test('watch-only mode does not pay for a refusal message it throws away', async () => {
+  let permissionCalls = 0;
+  const d = await decideTransition({
+    issueKey: 'PAY-1', store: memStore({ [gateKey('PAY-1')]: snap() }), now: () => T0, needMessage: false,
+    canView: async () => { permissionCalls++; return true; },
+  });
+  assert.equal(d.result, false);                        // still decides to refuse, so the watch-only counter is still right
+  assert.equal(d.errorMessage, undefined);
+  assert.equal(permissionCalls, 0, 'no per-page permission call is made when the message is discarded');
+});
+
+test('a spec finding carries the spec page id, so its quote is withheld from someone who cannot read that page', async () => {
+  // R5 quotes a SECOND page (the API spec). Its id never travelled, so redactFor had nothing to check and printed
+  // the spec's contents into the refusal even when the spec lived in a space the person could not open.
+  const specBlocker = { id: 'f9', ruleId: 'R5_SPEC_DISAGREES', summary: 'Page documents POST /api/v2/charge, but the API spec marks POST /api/v2/charge as deprecated', pageId: '111', otherPageId: '222', pageTitle: 'Runbook', docLine: 'POST /api/v2/charge' };
+  const canReadOnlyTheRunbook = async (id: string) => id === '111';
+  const [out] = await redactFor([specBlocker], canReadOnlyTheRunbook);
+  assert.equal(out?.hidden, true);
+  const msg = formatBlockMessage('PAY-1', [out!]);
+  assert.doesNotMatch(msg, /charge/, 'nothing read out of the spec page reaches the message');
+  assert.match(msg, /details are withheld/);
+});

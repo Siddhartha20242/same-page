@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { normalizeRefs } from '../src/rules.ts';
 import assert from 'node:assert/strict';
 import { check } from '../src/engine.ts';
 import { proposeFix, verifyFix, formatSuggestion } from '../src/propose.ts';
@@ -80,4 +81,12 @@ test('every R1 contradiction fixture that is mechanically fixable gets a verifie
   }
   console.log(`# R1 fixture fixes: ${fixed} verified, ${refused} refused (ambiguous, no model)`);
   assert.ok(fixed > 0);
+});
+
+test('a bare letter V cannot pass as a version reference in the "nothing else changed" guard', () => {
+  // The guard collapses every reference to one placeholder. While that placeholder was the letter "V", a literal V in the
+  // replacement normalised the same as a real reference, so this swap passed and nonsense prose was written to the page.
+  assert.notEqual(normalizeRefs('The API supports v1 and v1.2 clients.'), normalizeRefs('The API supports v2 and V clients.'));
+  // Two lines that really do differ only in their references still normalise alike, which is what the guard is for.
+  assert.equal(normalizeRefs('Call POST /api/v1/charge'), normalizeRefs('Call POST /api/v2/charge'));
 });

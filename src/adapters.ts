@@ -51,8 +51,17 @@ export function stripLegacySections(html = ''): string {
 }
 
 export function storageToText(html = ''): string {
-  return stripLegacySections(html)
-    .replace(/<ac:plain-text-body>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/ac:plain-text-body>/gi, (_m, code: string) => `\n${code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}\n`)
+  // Order matters. Comments go first and code blocks become escaped text BEFORE the legacy-heading scan, because that scan reads raw
+  // source: an <h3>Deprecated</h3> written inside a code sample or a comment used to start a skip that swallowed the rest of the page,
+  // and the rules then reported it clean. A false "no contradictions" is the one answer this app must never give by accident.
+  const prepared = html
+    .replace(/\r\n?/g, '\n')                                            // CRLF source left a line holding only "\r", which shifted every line number below it
+    .replace(/<!--[\s\S]*?-->/g, '')                                    // a comment is not page text
+    .replace(/<ac:plain-text-body>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/ac:plain-text-body>/gi, (_m, code: string) => `\n${code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}\n`);
+  return stripLegacySections(prepared)
+    // A macro parameter is an argument, not documentation: a jqlQuery, an anchor name, a panel title. Reading one as prose let the
+    // "verified one-line edit" rewrite it, which changes what the macro DOES. It is dropped, and leaves a separator behind it.
+    .replace(/<ac:parameter\b[^>]*>[\s\S]*?<\/ac:parameter>/gi, '\n')
     .replace(/<\/t[dh]>/gi, ' | ')
     .replace(/<(br|\/p|\/li|\/h[1-6]|\/tr)\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, '')

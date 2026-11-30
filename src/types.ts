@@ -38,7 +38,7 @@ export interface VersionHit { version: string; line: number; snippet: string; hi
 export interface Evidence {
   page?: { id?: string; modifiedAt?: string; line?: number; snippet?: string; labels?: string[]; moreStale?: number };
   /** The other artifact the page was compared with (rule R6): what the API spec says, and the exact text in the page that disagrees. */
-  spec?: { title?: string; detail: string; opText: string };
+  spec?: { title?: string; /** The page the spec was read from. The gate needs it to check the viewer may read that page before quoting it. */ pageId?: string; detail: string; opText: string };
   /** The other page that states a different version of the same endpoint or API (rule R7): its title and the exact line. */
   other?: { pageId?: string; pageTitle?: string; line?: number; snippet: string };
   /** A number or date that the work item text and the page state differently (rules R8 to R10). */

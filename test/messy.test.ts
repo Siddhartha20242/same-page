@@ -84,3 +84,38 @@ test('R1 says how many OTHER lines on the page also name an old version, so a pa
   const single = versionMismatch.run({ workItem: WORK, page: page('<p>Call POST /api/v1/charge now.</p>') });
   assert.equal(single[0]!.evidence.page?.moreStale, 0);
 });
+
+test('a heading inside a code block or a comment never swallows the rest of the page', () => {
+  // stripLegacySections scans raw source. An <h3>…Deprecated…</h3> written INSIDE a code sample used to start a skip that
+  // ran to the end of the page, so the stale lines below it vanished and the rules reported the page clean.
+  const inCode = '<p>Intro.</p><ac:structured-macro ac:name="code"><ac:plain-text-body><![CDATA[<h3>Legacy header example</h3>]]></ac:plain-text-body></ac:structured-macro><p>Call POST /api/v1/charge.</p><p>And GET /api/v1/status.</p>';
+  const text = storageToText(inCode);
+  assert.match(text, /Call POST \/api\/v1\/charge\./);
+  assert.match(text, /And GET \/api\/v1\/status\./);
+  assert.doesNotMatch(text, /CDATA/, 'the code block is read as text, not left as a stray marker');
+
+  const inComment = '<p>Intro.</p><!-- <h2>Deprecated fields</h2> --><p>Call POST /api/v1/charge.</p>';
+  assert.match(storageToText(inComment), /Call POST \/api\/v1\/charge\./);
+
+  // A real legacy heading still hides its section.
+  const real = '<p>Current: v2.</p><h2>Deprecated fields</h2><p>Call POST /api/v1/charge.</p>';
+  assert.doesNotMatch(storageToText(real), /v1/);
+});
+
+test('a macro argument is never read as prose, so no proposed edit can rewrite what a macro does', () => {
+  // These applied cleanly before: the JQL of a Jira macro, an anchor name, a panel title. Each is an argument, and rewriting
+  // one changes behaviour (a different issue list, every inbound #anchor link broken) while looking like a documented line.
+  const jql = '<p>Open work for the API:</p><ac:structured-macro ac:name="jira"><ac:parameter ac:name="jqlQuery">project = PAY AND fixVersion = v1</ac:parameter></ac:structured-macro>';
+  assert.doesNotMatch(storageToText(jql), /jqlQuery|fixVersion|v1/);
+  const anchor = '<p>Section <ac:structured-macro ac:name="anchor"><ac:parameter ac:name="">v1-section</ac:parameter></ac:structured-macro> of the API guide.</p>';
+  assert.doesNotMatch(storageToText(anchor), /v1-section/);
+
+  // Dropping it also separates the macro from the text after it, which used to run together as "ChargeCall POST …".
+  const info = '<ac:structured-macro ac:name="info"><ac:parameter ac:name="title">Charge</ac:parameter><ac:rich-text-body><p>Call <b>POST</b> /api/v1/charge.</p></ac:rich-text-body></ac:structured-macro>';
+  assert.equal(storageToText(info), 'Call POST /api/v1/charge.');
+});
+
+test('CRLF source does not invent blank lines, so the quoted line number is the one a reader counts', () => {
+  const crlf = '<p>Intro.</p>\r\n<p>Call POST /api/v1/charge.</p>\r\n<p>Tail.</p>';
+  assert.deepEqual(storageToText(crlf).split('\n'), ['Intro.', 'Call POST /api/v1/charge.', 'Tail.']);
+});

@@ -41,10 +41,13 @@ export function refsInLine(line: string): VersionRef[] {
 
 export const mentionsVersion = (line: string, target: string) => refsInLine(line).some((r) => r.version === target);
 
-// The line with every version reference replaced by "V", used to prove an edit changed nothing else.
+// The line with every version reference replaced by a placeholder, used to prove an edit changed nothing else.
+// The placeholder must be something a real line cannot contain. With a plain "V", a literal "V" in the original and a real
+// reference in the replacement normalised identically, so "v1 and v1.2 clients" could become "v2 and V clients" and still pass.
+const REF_SLOT = '\u0000ref\u0000';
 export function normalizeRefs(line: string): string {
   let out = line;
-  for (const r of refsInLine(line).sort((a, b) => b.index - a.index)) out = out.slice(0, r.index) + 'V' + out.slice(r.index + r.text.length);
+  for (const r of refsInLine(line).sort((a, b) => b.index - a.index)) out = out.slice(0, r.index) + REF_SLOT + out.slice(r.index + r.text.length);
   return out;
 }
 
@@ -189,8 +192,8 @@ export const specDisagrees: Rule = {
   why: 'The documented call does not match the API spec, so anyone following the page may call something that is retired or does not exist.',
   run({ workItem, page, siblings }: Pair): Finding[] {
     if (!siblings?.length || specOf(page)) return [];                              // nothing to compare with, or this page IS the spec
-    let spec: ReturnType<typeof extractOpenApi> = null; let specTitle = '';
-    for (const s of siblings) { if (s.id === page.id) continue; const found = specOf(s); if (found) { spec = found; specTitle = s.title; break; } }
+    let spec: ReturnType<typeof extractOpenApi> = null; let specTitle = ''; let specPageId = '';
+    for (const s of siblings) { if (s.id === page.id) continue; const found = specOf(s); if (found) { spec = found; specTitle = s.title; specPageId = s.id; break; } }
     if (!spec) return [];
     const out: Finding[] = [];
     page.text.split('\n').forEach((line, i) => {
@@ -207,7 +210,7 @@ export const specDisagrees: Rule = {
           severity: verdict.kind === 'deprecated' ? 'block' : 'warn',
           why: this.why,
           summary: `Page documents ${op.method} ${op.path}, but the API spec ${detail}`,
-          evidence: { page: { id: page.id, modifiedAt: page.modifiedAt, line: i + 1, snippet: line.trim() }, spec: { title: specTitle, detail, opText: op.text }, workItem: { key: workItem.key } },
+          evidence: { page: { id: page.id, modifiedAt: page.modifiedAt, line: i + 1, snippet: line.trim() }, spec: { title: specTitle, pageId: specPageId, detail, opText: op.text }, workItem: { key: workItem.key } },
         });
       }
     });
