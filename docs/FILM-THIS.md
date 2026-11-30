@@ -6,7 +6,7 @@ Record screen first, voice second (read the Voice lines below, one per row).
 ## Setup (10 minutes)
 - Browser 1920x1080, zoom 110-125%, one tab, bookmarks and notifications off, email hidden. Close the Quickstart panel.
 - Site: one-atlas-uyuy.atlassian.net (production). Do not type while a Jira page is focused (stray keys are Jira shortcuts).
-- Gate item: SPGT-3 (Backlog, runbook linked). Use it ONCE. Re-take needs a new item: create SPGT-4, link the runbook "Payment API Runbook (Same Page demo)", leave it in Backlog.
+- Gate item: SPGT-3 (Backlog, runbook linked). Use it ONCE. SPGT-4 is already staged as the spare for a second take.
 - Read-only item: MOBL-58 (In Progress, panel shows 2 contradictions, Blocker "Page documents v1 but MOBL-58 targets v2"). MOBL-58 has NO gate; do not try to block it.
 - Cards: ~/same-page-internal/submission/cards/title-card.png and end-card.png.
 
@@ -14,6 +14,7 @@ Record screen first, voice second (read the Voice lines below, one per row).
 - Panel and audit trail: https://one-atlas-uyuy.atlassian.net/browse/MOBL-58 — the Same Page panel is already pinned here, so it loads on its own. Give it about 16 seconds. No apps menu needed.
 - Project overview, direct link, so you never hunt through "6 more tabs" on camera: https://one-atlas-uyuy.atlassian.net/jira/software/projects/SPD/apps/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462/ee5492e9-0ce9-4ab4-a9b0-0bfaa6f8b2dd
 - The gate item: https://one-atlas-uyuy.atlassian.net/browse/SPGT-3 — here the panel is NOT pinned. Open it from the apps button beside the plus, and wait.
+- **Spare gate item, for a second take: https://one-atlas-uyuy.atlassian.net/browse/SPGT-4** — same summary, same runbook linked, Backlog, created 2026-11-30. A gate item is only good for one refusal on camera, so if the first take is spoiled, film the next one here instead of building a new item under time pressure. If you spoil both, clone SPGT-3 (More actions, Clone, tick Links), then remove the "clones" link the clone leaves behind.
 
 ## Take order (reads first, the one-way action last)
 | # | On screen (visual) | Voice | Sec |
