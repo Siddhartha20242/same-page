@@ -8,11 +8,30 @@ Keep your docs and tickets on the same page.
 
 *Same Page just stopped a move to Done on PAY-3. The message names the rule and carries an evidence id, the same one the panel shows for that finding.*
 
+## In one minute
+
+A ticket changes a hard fact. The runbook that repeats that fact does not change. Weeks later, someone follows the runbook.
+
+Same Page reads the Confluence pages linked to a Jira work item and looks for contradictions it can prove: a version, a timeout, a limit, a port, a percentage, a date, a declared owner, a ticket status. It shows the page's own line beside what Jira says, and it can refuse the move to Done until someone deals with it.
+
+![The Same Page panel on a Jira work item: the page's line beside the ticket's, and the one-line edit it proposes](docs/images/finding-apply.png)
+
+*One finding on MOBL-58, on the live site. The runbook says `POST /api/v1/charge`; the epic targets v2. The proposed edit changes that line's version and nothing else, and the page is not touched until somebody clicks Apply.*
+
+Four things to know before you read on:
+
+- No model decides what counts as a contradiction. Fixed rules do, so the same work item and pages always give the same findings, and a refusal can be explained to the person it stopped.
+- A person applies every fix. Same Page never edits a page by itself.
+- Every Apply is sealed into a hash-chained log you can export and check with your own copy of the verifier.
+- It runs on real Jira and Confluence sites today, and the same nine checks are also five Rovo agents and nine Atlassian MCP tools.
+
 ## What it is
 
-Same Page is a pre-flight check for runbooks and API docs. It is a Forge app for Jira and Confluence, and it covers hard facts only: versions, times, limits, ports, percentages, dates, declared owners and names, ticket status. It does not check steps or process descriptions. It reads the Confluence pages linked to a work item and looks for contradictions it can prove: a runbook that still says `v1` when the epic targets `v2`, a timeout that differs from the ticket, a ticket cited as open that closed last week. Each finding shows the page's own line next to what Jira says.
+Same Page is a pre-flight check for runbooks and API docs, built on Forge for Jira and Confluence. It covers hard facts only, and it knows it: a runbook that still says `v1` when the epic targets `v2`, a timeout that differs from the ticket, a ticket cited as open that closed last week. It does not check steps, process descriptions, or whether what the page says is a good idea. If a fact cannot be pinned to a number, a version, a date, a name or a status, Same Page has nothing to say about it.
 
-![A finding in the Jira panel: the page's line on the left, the OpenAPI spec's line on the right](docs/images/finding-card.png)
+![A finding in the Jira panel in dark mode: the page's line on the left, the OpenAPI spec's line on the right](docs/images/finding-card.png)
+
+*A different rule, on a different site, in dark mode. A charge guide documents `DELETE /api/v2/charge/42`; the OpenAPI spec held on a linked page marks that operation deprecated. Nothing here can be mechanically fixed, so Same Page offers a review task instead of an edit.*
 
 Think of it as CI for documentation truth. A ticket states facts, pages repeat them, and the check fails when the two disagree, the way a build fails when a test does. Three things make it more than a link checker.
 
@@ -50,6 +69,10 @@ It does not read meaning. It looks for a number with a unit (`30 seconds`, `1h30
 ### A person stays in charge
 
 Same Page never rewrites a page by itself. It blocks the move to Done, shows the page's line beside Jira's, and offers a one-line fix only after checking that the edit changes nothing but the version. A person applies it, and the audit log records who did.
+
+You can also see what it read, which matters when it finds nothing. The "What was checked" tab names every page it opened and every value it took out of the ticket, so a clean result is something you can check rather than something you have to trust.
+
+![The What was checked tab: the two pages it read, 10 of 10 rules run, and the one value it took from the work item](docs/images/what-was-checked.png)
 
 ## Why detection has no model
 
@@ -93,6 +116,12 @@ It reads Jira work items and Confluence pages only. Reading READMEs, Google Docs
 
 ## What it does
 
+One work item at a time looks like the panel above. A whole project looks like this.
+
+![The Same Page overview for a project: 2 blocked, 3 warning, 1 clean, and a row per work item saying which fact disagrees](docs/images/project-overview.png)
+
+*The project page on the live site, 30 November 2026. Six work items, five of them contradicted by their own docs: a deprecated decision, a stale version, a rate limit of 100 against 200, a code freeze on the 8th against the 1st, and a session timeout of 30 minutes against 15. Each row says which fact disagrees, so you can tell at a glance whether this is one bad page or a project that has drifted.*
+
 | Step | What happens |
 |---|---|
 | Discover | Finds candidate pages for a work item through Jira remote links, Confluence search, or a pasted URL. |
@@ -104,6 +133,14 @@ It reads Jira work items and Confluence pages only. Reading READMEs, Google Docs
 | What if | Before a work item's target version changes, `what-if-version` shows which linked pages would start contradicting it and which would stop. It runs the same fixed rules over the same pages, once as things are and once with only the version replaced, and changes nothing. It is a read-only action, an MCP tool and a question for the developer agent. |
 | Guard | After a fix, the page is pinned. If someone edits the old version back in, Same Page comments on the work item. |
 | Gate (optional) | A Jira workflow validator refuses the transition and names the rule, the page, the next step and a short evidence id that matches the one the panel shows. It lets the transition through on any error. The panel and review tasks work without it. |
+
+That is the loop. Everything else is built around it, and you can skip it on a first read.
+
+<details>
+<summary><b>The other fifteen things it does</b> — team rules, declared facts, break glass, the playground, the weekly scan, the agents, and the rest</summary>
+
+| Feature | What happens |
+|---|---|
 | Team rules | A Jira administrator can add up to 10 rules from three fixed templates: a phrase on the page while the status is (or is not) a value, a phrase while the work item has a label or component, and a label that needs a phrase. They are plain-text matches, previewed against the current work item before saving. They run in the panel, the gate, the soft gate, the weekly scan and the agents. Rules can be copied as text to another site, and every imported rule is checked like a typed one. |
 | Facts everyone should agree on | An administrator declares a fact once ("access token expiry" is "1 hour", or "payments service owner" is "Team Atlas") and "Check the whole site now" searches Confluence for pages that state it differently. It needs no Jira link, so it reaches pages nobody connected to a work item. It reports and never edits. Matching follows rules R8 to R10: same kind of value, same unit, two shared subject words, with history, dated log lines, examples, defaults and different audiences ("for admin users", "in staging") skipped. |
 | Rule stages | Every rule has three stages. Draft runs and is counted but shows nothing and cannot block. Warning shows findings and sends notices. Blocker can also stop a transition. The Rules list shows how many findings a draft rule would have raised, so a new rule can be tried on real data first. |
@@ -119,6 +156,14 @@ It reads Jira work items and Confluence pages only. Reading READMEs, Google Docs
 | Agents | Five read-only Rovo agents share nine checks that are also MCP tools: a release check (is project PAY, or release 2.3 of it, ready to ship?), an on-call check (can I trust this runbook right now?), a developer check (which docs contradict this ticket before I build, and what would break if it moved to v3?), a docs owner (which pages are out of step, grouped by page) and an audit trail agent (what happened to the contradictions on PAY-1?). They answer from the same evidence as the panel and cannot change anything. We cut the set from nine to five on 2026-11-28 so each one is distinct. See [docs/agent.md](docs/agent.md). |
 | Real or false alarm | Every finding has "Yes" and "False alarm" buttons. The marks are counted per rule and shown on the overview and to the agents, with a warning while the sample is under 10. Marking never hides or changes a finding. |
 | Impact on this site | The overview shows what Same Page has done here: contradictions found, fixed, sent to owners, dismissed, transitions refused. A time-saved figure appears only if a Jira administrator types their own minutes-per-fix estimate. See [docs/impact.md](docs/impact.md). |
+
+</details>
+
+The audit trail is the part we took most seriously, because an audit log that can quietly lie is worse than none at all.
+
+![The Audit trail tab: Chain intact, 6 sealed entries, and the events listed oldest first with their seals](docs/images/audit-trail.png)
+
+*The chain on the live site. Every entry carries the hash of the one before it, so changing or deleting an old entry breaks every seal after it. Export it and check it yourself with `scripts/verify-export.mjs`; the panel says "chain broken" rather than showing a clean trail it cannot stand behind. Deleting the index key instead of editing an entry used to pass as an empty, intact log, and no longer does.*
 
 ### The rules
 
@@ -169,10 +214,14 @@ All of this was observed on real Jira and Confluence sites: a dev site, and a se
 - The pin guard commenting after the old version was edited back.
 - The soft gate, the change notices, the weekly scan, R8, team rules, link a page, the severity filter chips and the real or false alarm buttons.
 - Rule export and import: a saved team rule came out as `{"samePageRules": 1, ...}` text and a pasted rule went back in as a second rule. Both test rules were then deleted.
-- R9 and R10 firing in the rule playground on the deployed app. They have not yet fired on a real work item.
+- R8, R9 and R10 firing on real work items, seen on the project overview on 30 November 2026: a session timeout of 30 minutes against 15, a rate limit of 100 requests per minute against 200, and a code freeze on 2026-12-08 against 2026-12-01. The work items and pages are demo content we seeded, so this shows the rules working end to end on a live site, not that they work on a team's own writing.
 - The patch preview on a real R1 finding, showing the lines around the change and the one line that changes. In the same test, a `v1` line under a "Legacy" heading was skipped, and an OpenAPI spec written in YAML inside a Confluence code block was read, which made R5 fire on a deprecated operation.
 - The optional AI fix on an ambiguous line, which passed the same verification when we switched the AI path on for a test.
 - All five agents are listed in Rovo chat, each twice (one entry per installation is the likely cause). Each was run on the production demo site at some point. On 2026-11-28, on production 3.30.0 to 3.32.0, the on-call check and the developer check (the what-if question) were re-run on MOBL-58 and answered correctly. One on-call answer attached the verified edit to the wrong finding; we added a sentence to the prompts to keep each edit with its own finding, and the next answer was correct, but that is one sample. The release check on a whole project took about 90 seconds to answer.
+
+![A comment from the app on a Jira work item saying it was moved to Done with one blocking contradiction still open, and that this is a notice, not a block](docs/images/soft-gate-comment.png)
+
+*Where the gate is not attached, or the project is team-managed and cannot have one, the app leaves this instead: one comment, the rule named, no page text, and nothing blocked.*
 
 ## Security and privacy
 
@@ -185,6 +234,8 @@ All of this was observed on real Jira and Confluence sites: a dev site, and a se
 - Every scope is listed with its reason in [same-page-app/manifest.yml](same-page-app/manifest.yml).
 
 ## Limits
+
+We would rather you read these here than find them in a demo. The short version: no team has used it on their own documents yet, so there is no real-world accuracy figure; the gate needs a company-managed project; and the audit log detects tampering but cannot prevent it.
 
 - There is no real-world accuracy figure. On 100 pairs the authors wrote to read like real runbooks, the first runs on unseen wording scored precision 0.86 / recall 0.40 and then 1.00 / 0.67; after fixes all of them score 1.00 and 0.84, but we tuned on them ([docs/accuracy.md](docs/accuracy.md)). Precision and recall of 1.00 are on 30 fixtures the authors wrote, which guards against regressions and measures nothing. We also ran the engine on 559 page and ticket pairs from 12 public Apache projects ([docs/public-data-probe.md](docs/public-data-probe.md)). In the default mode it raised no finding. With the opt-in Fix Version source it raised 4, all false positives, because a product release number is not an API version, so that source stays off. We fixed the two false positives from the first probe (a dated status log and a delivery-phase "v1"), then checked on projects we had not tuned on. That check found more Fix Version false positives, and we guarded two of them. Public wikis rarely state hard facts, so there is still no true finding and no precision figure. The probe shows a low false-alarm rate. It does not show recall, and it is not a pilot. No real team has used the app yet, and [docs/pilot-kit.md](docs/pilot-kit.md) is the plan for collecting honest numbers.
 - R8 to R10 are new and tuned to stay quiet. They have not been run on a team's own documents. On a set of 42 reworded cases we wrote ourselves (`fixtures/rewording.json`), they catch 21 of 25 contradictions and leave all 17 agreeing statements alone. Because we wrote those cases, the figure guards our wording and does not measure real recall. The four they miss need real meaning: "the API allows 500 calls a minute" against "rate limit", "signed out after 45 minutes of inactivity" against "session timeout", "retried within 30 seconds" against "retry window", and "a couple of hours". A page that names only "the token" will not match a ticket about "auth token expiry", because we require two shared subject words.

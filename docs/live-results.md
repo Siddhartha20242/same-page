@@ -552,3 +552,19 @@ The grant screen says the override is "recorded permanently in the audit trail".
 The export is built *from* the index, so losing that key would still have produced a small, perfectly valid-looking bundle — zero entries, head at genesis, and `verify-export.mjs` printing OK over a history that is all still in storage. `buildAuditExport` now looks one position past the stated end too and records `beyondIndex`, and the verifier refuses the bundle. `scripts/demo-tamper.mjs`, the no-install demo a judge can run, was extended to perform that attack as step 3: edit nothing, delete the index key, and watch both the app and the auditor's own tool refuse it. Three unnamed debug scripts became one documented `scripts/show-facts.mjs`.
 
 433 tests, both typechecks clean, `forge lint` clean. Verified live on 3.41.0: MOBL-58 still reports **2 contradictions found** and its Audit trail tab still reports **Chain intact**. The install link in `devpost-text.md` answers HTTP 200 after the deploy.
+
+## 2026-11-30: R8, R9 and R10 seen firing on real work items (Forge 3.41.0)
+
+Taking screenshots for the README turned up something we had been claiming the other way. The project overview for SPD on the production site reports six open work items, five of them contradicted by their own pages, and three of those are the number and date rules that the README said had only ever fired in the rule playground:
+
+| Work item | Rule | What the overview says |
+|---|---|---|
+| SPD-3 | R8 duration differs | Page says sessions expire is 30 minutes, but SPD-3 says 15 minutes |
+| SPD-7 | R9 limit or port differs | Page says rate limit is 100 requests per minute, but SPD-7 says 200 requests per minute |
+| SPD-4 | R10 date differs | Page says the code freeze is 2026-12-08, but SPD-4 says 2026-12-01 |
+
+SPD-5 (R2 deprecated decision) and SPD-2 (R1 stale version) were blocked, and SPD-6 was clean, which is the part that matters as much: a project where every row says "contradiction" is a project where the rules are too loud.
+
+The work items and the pages are demo content we seeded, so this shows the three newest rules working end to end on a live site with no special casing. It is not evidence about a team's own writing, and the limits in the README still stand.
+
+The README claim ("R9 and R10 ... have not yet fired on a real work item") was corrected. Five screenshots were captured from this site for the README: the finding card with its proposed edit, the "What was checked" tab, the audit trail, the project overview and the soft-gate comment.
