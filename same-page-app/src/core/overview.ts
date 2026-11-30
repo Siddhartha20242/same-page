@@ -44,7 +44,7 @@ export interface Overview {
   remaining: number;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+import { plural } from './plural';
 
 /** One short plain line: no control characters, no backticks, no line breaks, capped. */
 export const oneLine = (v: unknown, max = 160): string => String(v ?? '').replace(/[\u0000-\u001f\u007f`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);

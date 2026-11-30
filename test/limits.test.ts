@@ -6,6 +6,7 @@ import { proposeFix } from '../src/propose.ts';
 import { applyToStorage } from '../src/apply.ts';
 import { rankCandidates } from '../src/candidates.ts';
 import { checkRelease } from '../src/release.ts';
+import { howToUnblock } from '../src/tools.ts';
 import { createJob, runBatch, finalizeJob, withBackoff, rateLimited, worstCaseRequests } from '../src/job.ts';
 import { appendFinding, verifyChain, compactChain, entryBytes } from '../src/ledger.ts';
 import { appendToStore, verifyStored, compactStored, headOf, verifyAnchorStored } from '../src/ledgerStore.ts';
@@ -96,6 +97,11 @@ test('a page the viewer cannot read is reported as unchecked, not as clean', asy
   assert.equal(r.items[0].status, 'unchecked');
   assert.match(r.items[0]!.reason as string, /not readable/);
   assert.equal(r.complete, false);
+  // The reason string is load-bearing: an agent's advice is chosen by matching it, and the project overview groups
+  // unchecked items by it. Assert against the string the code really produces, so reworded prose cannot drift away
+  // from the matcher, and so two items stopped by the same cause still share one group key.
+  assert.match(howToUnblock(r.items[0]!.reason) as string, /Ask for access/);
+  assert.equal(r.items[0]!.reason, 'related page(s) found but not readable with your permissions');
 });
 
 // ===== #1 / #3 batching, budgets, rate limits, page cache =====

@@ -36,7 +36,7 @@ export interface Decision {
 }
 
 const projectOf = (key: string) => key.split('-')[0] ?? '';
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+import { plural } from './plural';
 
 export function evaluate(proposed: ProposedChange[], policy: Policy = DEFAULT_POLICY): Decision {
   const changes = proposed.filter((c) => (c.from ?? '') !== (c.to ?? ''));

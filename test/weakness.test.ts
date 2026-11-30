@@ -97,7 +97,7 @@ test('release report lists notes separately and does not let them raise the verd
   assert.equal(report.counts.findings, 0);
   const html = renderReportHtml(report, { version: '2.0' });
   assert.match(html, /NOTE/);
-  assert.match(html, /1 note\(s\)/);
+  assert.match(html, /1 note on wording/);
 });
 
 // ---- weakness 5: finding the page without guessing ----

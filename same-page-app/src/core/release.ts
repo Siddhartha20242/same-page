@@ -1,4 +1,5 @@
 import { check } from './engine';
+import { plural } from './plural';
 import { deriveTargetVersion } from './adapters';
 import { rankCandidates } from './candidates';
 import { verifyChain } from './ledger';
@@ -97,6 +98,9 @@ export async function checkIssue(issue: Issue, { loadIssue, getTransition, getRe
     if (body == null) continue;
     loaded.push({ c, page: { ...c.page, ...(typeof body === 'string' ? { text: body } : body) } as Page });
   }
+  // These two reason strings are load-bearing, not prose: the project overview groups unchecked items by reason,
+  // and tools.howToUnblock matches on them to tell an agent what to do. Varying them by count would split the
+  // grouping and drop the advice, so they stay fixed and uncounted.
   if (!loaded.length) return { ...base, status: 'unchecked', reason: 'related page(s) found but not readable with your permissions' };
   const workItem: WorkItem = { ...issue, apiVersion, statusChangedAt: transition?.at, statusChangedBy: transition?.by, statusChangedBasis: transition?.basis, text: [issue.summary, issue.description].filter(Boolean).join('\n') };
   const siblings = loaded.map((l) => l.page);
@@ -141,11 +145,11 @@ export function renderReportHtml(report: Report, { version }: { version: string 
   const rows = report.items.map((i) => {
     if (i.status === 'findings' || i.status === 'notes') return (i.findings ?? []).map((f) => `<tr><td>${esc(i.key)}</td><td>${esc(f.severity === 'info' ? 'NOTE' : f.ruleId)}</td><td>${esc(f.summary)}</td><td>${esc(f.why)}</td><td>${esc(f.pageTitle)}</td></tr>`).join('');
     if (i.status === 'unchecked') return `<tr><td>${esc(i.key)}</td><td>UNCHECKED</td><td>${esc(i.reason)}</td><td></td><td></td></tr>`;
-    return `<tr><td>${esc(i.key)}</td><td>clean</td><td>${i.pagesChecked} page(s) checked</td><td></td><td></td></tr>`;
+    return `<tr><td>${esc(i.key)}</td><td>clean</td><td>${esc(plural(i.pagesChecked ?? 0, 'page'))} checked</td><td></td><td></td></tr>`;
   }).join('');
   return `<h2>Release ${esc(version)}: ${esc(report.verdict)}</h2>` +
     `<p>Coverage: ${report.coverage.checked} of ${report.coverage.total} issues checked${report.complete ? '' : ' (unchecked issues are listed below, not assumed fine)'}.` +
-    `${report.counts.notes ? ` ${report.counts.notes} note(s) on wording that may be intentional history.` : ''}</p>` +
+    `${report.counts.notes ? ` ${plural(report.counts.notes, 'note')} on wording that may be intentional history.` : ''}</p>` +
     `<table><tr><th>Issue</th><th>Result</th><th>Detail</th><th>Why it matters</th><th>Page</th></tr>${rows}</table>`;
 }
 
