@@ -411,3 +411,17 @@ Deployed 3.34.0 (the age-hint wording fix below), then checked every shot in the
 - **The on-call agent, re-checked on 3.34.0.** Opened Rovo chat from MOBL-58, switched to "Same Page on-call check" (search "Same Page" in the agent switcher; all five agents are listed, and the on-call one still appears twice, so take the first). Clicked the starter prompt "Can I trust the runbook for this work item right now?". It answered "Contradiction found", named both pages, quoted the runbook's own line against what Jira says, said a verified one-line edit is available in the panel and that an agent cannot apply it, and said that for ADR-12 no automatic edit is offered because Same Page cannot tell which side is right.
 - **SPGT-3** is untouched, still Backlog, runbook linked, and still the filming item for the refusal.
 - **SPGT-4 staged as a spare.** Cloned from SPGT-3 with links included, so it carries the same runbook link and sits in Backlog. Its creation time is today and the runbook was last edited 2026-11-05, so the creation-time fallback added in 3.33.0 gives the rule a baseline and the gate should refuse it the same way. The clone's "clones" issue link was removed from both items, so neither shows a linked work item on camera.
+
+
+## 2026-11-30 (later): "created", not "status changed" (Forge 3.35.0)
+
+The creation-time fallback added in 3.33.0 gave the gate a baseline for an item that has never moved, but every surface still called that baseline a status change. On SPGT-4, which was created today and has never changed status, the panel said "status changed 11/30/2026 by Siddhartha bhattarai". That is a plain false statement sitting in the evidence box, and it would have been on camera in the gate shot.
+
+The basis now travels with the date. `getTransition` returns `basis: 'status' | 'created'`, it is carried on `WorkItem.statusChangedBasis` and into each rule's evidence, and three surfaces read it:
+- **The panel** says "created 11/30/2026 by ..." instead of "status changed ...".
+- **The age hint** says "the work item was created today" instead of "the work item last changed today".
+- **The agent and MCP payload** reports `ticketLastStatusChange: null` and puts the date under `ticketCreatedAt`, so an agent cannot present a creation date as a status change.
+
+Verified live on SPGT-4 after deploying 3.35.0: "SPGT-4 targets v2 · created 11/30/2026 by Siddhartha bhattarai", and "Which side first: The page was last edited 25 days ago; the work item was created today."
+
+417 tests, including one that holds all three surfaces to the distinction.
