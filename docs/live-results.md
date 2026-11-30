@@ -425,3 +425,14 @@ The basis now travels with the date. `getTransition` returns `basis: 'status' | 
 Verified live on SPGT-4 after deploying 3.35.0: "SPGT-4 targets v2 · created 11/30/2026 by Siddhartha bhattarai", and "Which side first: The page was last edited 25 days ago; the work item was created today."
 
 417 tests, including one that holds all three surfaces to the distinction.
+
+
+## 2026-11-30 (later still): one plural helper, and a near-miss worth recording (Forge 3.36.0)
+
+Three files carried their own `plural`, and two judge-visible strings fell back on "page(s)" and "note(s)". The helper now lives in `src/plural.ts` and the release report counts properly.
+
+The empty state's unchecked reason was going to get the same treatment, and that would have been a bug. Two places read that exact prose: the project overview groups unchecked items by the reason string, and `tools.howToUnblock` picks an agent's advice by matching it. A count in the text ("1 related page was found" against "2 related pages were found") would have split one group into several and dropped the advice. The string is unchanged, a comment now says why, and a test asserts the string the code really produces against the matcher, so the two cannot drift apart.
+
+**Empty state, seen live for the first time.** Opened the panel on MOBL-1, which links two pages on a different Atlassian site. It reads "Nothing to check yet", says the related pages were found but are not readable with these permissions, tells the person how to point it at a version and a runbook, and offers both a paste-an-address field and Create demo data. It does not show a line of text from a page the viewer cannot read.
+
+**Both wording branches confirmed live on 3.36.0:** MOBL-58 (which really did change status) reads "status changed 11/28/2026", and SPGT-4 (which never has) reads "created 11/30/2026".
