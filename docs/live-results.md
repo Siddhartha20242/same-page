@@ -398,3 +398,14 @@ This supersedes the "gate never seen refusing live" note above.
 - Two fresh items, two refusals, two different evidence ids. SPGT-3 was left in Backlog on purpose, so it is ready to film.
 - Jira shows the refusal as a toast and cuts the long message after "Update the page "Payment API Runbook (Same Page". The rule, the evidence id and the versions come first, so the part a person needs is visible; the full text is in the panel.
 - The browser connection dropped twice during this run. I checked the page state before retrying, and nothing was changed by the dropped steps.
+
+
+## 2026-11-30: the demo re-checked end to end on Forge 3.34.0
+
+Deployed 3.34.0 (the age-hint wording fix below), then checked every shot in the video script on the production site. Read-only except the deploy.
+
+- **A wording bug found by watching the real panel.** On MOBL-58 the hint read "Both changed around the same time" for a page edited 25 days ago against a work item changed 2 days ago. The band for "no stale side named" ran to 30 days, and said the dates were close whenever it applied. It now names the gap and declines to pick a side: "The page is 22 days older, which is not a wide enough gap to say which side is out of date: ask who owns each." Only a gap of 2 days or less still says "around the same time". Verified live after deploy.
+- **Panel on MOBL-58:** "2 contradictions found". R1 Stale version, evidence #2991d78d, with the one-line Apply. R2 Deprecated decision, evidence #88e18eb9, with no Apply, because the app cannot tell which side is right.
+- **Project overview (SPD):** 2 Blocked, 3 Warning, 1 Clean, 0 Not checked, worst first, each row with a headline, and the "kinds of drift" line reading "Date differs 1, Deprecated decision 1, Duration differs 1, Limit or port differs 1, Stale version 1".
+- **Audit trail:** "Chain intact", 5 sealed entries, and the counters read "2 transitions refused". Entries #3 and #4 are the break-glass grant and the pass-through on SPGT-2, so the refusals and the override are in the sealed record, not only in the logs.
+- **SPGT-3** is untouched, still Backlog, runbook linked, and still the filming item for the refusal.

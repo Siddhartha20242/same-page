@@ -10,6 +10,11 @@ Record screen first, voice second (read the Voice lines below, one per row).
 - Read-only item: MOBL-58 (In Progress, panel shows 2 contradictions, Blocker "Page documents v1 but MOBL-58 targets v2"). MOBL-58 has NO gate; do not try to block it.
 - Cards: ~/same-page-internal/submission/cards/title-card.png and end-card.png.
 
+## Open these URLs before you record, in these tabs (checked live on 3.34.0, 2026-11-30)
+- Panel and audit trail: https://one-atlas-uyuy.atlassian.net/browse/MOBL-58 — the Same Page panel is already pinned here, so it loads on its own. Give it about 16 seconds. No apps menu needed.
+- Project overview, direct link, so you never hunt through "6 more tabs" on camera: https://one-atlas-uyuy.atlassian.net/jira/software/projects/SPD/apps/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462/ee5492e9-0ce9-4ab4-a9b0-0bfaa6f8b2dd
+- The gate item: https://one-atlas-uyuy.atlassian.net/browse/SPGT-3 — here the panel is NOT pinned. Open it from the apps button beside the plus, and wait.
+
 ## Take order (reads first, the one-way action last)
 | # | On screen (visual) | Voice | Sec |
 |---|---|---|---|
@@ -17,9 +22,9 @@ Record screen first, voice second (read the Voice lines below, one per row).
 | 2 | MOBL-58 open. Click the apps button next to the plus under the title, choose Same Page. Wait about 10 seconds. Cursor on the "Page says" and "Jira says" lines, then the evidence id. | "This is a Jira work item. Same Page found two contradictions between it and the linked Confluence page. The page's own line sits next to Jira's own field. Fixed rules decided this, no model, so it can be explained and repeated." | 25 |
 | 3 | Click the contradiction row to show the evidence and the proposed one-line fix. Do NOT click apply yet. | "Each finding has evidence and a one-line fix. A person applies it. Nothing changes on its own." | 12 |
 | 4 | Rovo chat, first "Same Page on-call check" entry. Type: "Can I trust the runbook for MOBL-58 right now?" Show the answer. | "An on-call engineer can just ask. It names the contradiction and quotes both sides." | 20 |
-| 5 | Project SPD, "Same Page overview" tab. Click "Blocked". | "For a whole project, the worst items come first, each with what is wrong." | 15 |
+| 5 | The overview URL above. 2 Blocked, 3 Warning, 1 Clean, 0 Not checked. Click "Blocked (2)". | "For a whole project, the worst items come first, each with what is wrong." | 15 |
 | 6 | Rovo, first "Same Page release check" entry: "Is release Release 1.0 of project SPD ready to ship?" Show "Not ready". | "A release owner can ask about one release. It says what it could not check, instead of calling it clean." | 20 |
-| 7 | Audit trail tab: "Chain intact" and the events. | "Every step is sealed in a hash chain, so the record is tamper-evident." | 10 |
+| 7 | Audit trail tab: "Chain intact", 5 sealed entries, "2 transitions refused", and the break glass rows. | "Every step is sealed in a hash chain, so the record is tamper-evident." | 10 |
 | 8 | Terminal, large font: `cd ~/same-page-final && node scripts/demo-tamper.mjs` (10-15 s). | "Change one line of the log and verification fails." | 12 |
 | 9 | THE MOMENT. SPGT-3 open. Open the Same Page panel (apps button, wait about 10 s) so the evidence id #20dfee64 is visible. Then change status Backlog to Done. Jira refuses. Hold 5 seconds on the message (rule, evidence id, versions). Then show the status is still Backlog. | "Now the gate. This item is going to Done. Same Page is a workflow validator, so Jira refuses the move and shows why: stale version, with the evidence id. The status did not change." | 25 |
 | 10 | Panel again: same evidence id as in the refusal. Then (optional, only if you want to show it) the break-glass override with a reason. Skip if over time. | "The id in the refusal matches the id in the panel. It fails open: if Same Page cannot check, it lets work through. And an admin can override with a recorded reason." | 15 |
