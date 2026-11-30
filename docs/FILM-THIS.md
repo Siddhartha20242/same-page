@@ -34,6 +34,10 @@ Record screen first, voice second (read the Voice lines below, one per row).
 
 Total about 2:40. If long, cut 8, then 7, then 11. Never cut 2 or 9.
 
+## Do not film, and why
+- **The Confluence byline on the demo runbook.** It correctly says "names no work item", because that page is reached from Jira by a link rather than by naming MOBL-58 in its text. It is right but it looks weak on camera. Never "fix" it by editing the page: the page's edit date is what the stale-version rule compares against, so one edit today stands the rule down and the gate refusal goes with it.
+- **Anything in the SPGT project other than the one gate item you are filming.** SPGT-5 is a watch-only test item sitting in Done.
+
 ## Do not say
 "first", "nobody else does this", any accuracy figure, any time saved, "zero prompt injection", "works with every MCP client", "the docs are correct", anything about the MCP third-party client (not done). Use full dates ("December 15, 2026").
 

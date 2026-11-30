@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { buildOverview, overviewJql, runOverview, sanitizeCarried, oneLine, MAX_ITEMS } from '../src/overview.ts';
 import { bySeverity } from '../src/verdictOrder.ts';
 import { checkPage, bylineTitle, bylineTooltip } from '../src/pageCheck.ts';
@@ -210,6 +211,15 @@ test('byline: clean, no keys, unreadable and error wording', async () => {
   assert.equal(hidden.status, 'unchecked');
   assert.equal(bylineTitle(hidden), 'Same Page: not checked', 'a page nobody can read is not the same as a page that names nothing');
   assert.equal(bylineTitle({ status: 'error' }), 'Same Page: could not check');
+});
+
+test('the byline panel takes every heading from bylineTitle, so it cannot disagree with the collapsed label', async () => {
+  // It used to render a fixed "Same Page: not checked" heading, while the collapsed byline said "names no work item"
+  // for the very same result. One function decides the words now; this keeps a hardcoded one from creeping back.
+  const src = await readFile(new URL('../same-page-app/src/frontend/byline.tsx', import.meta.url), 'utf8');
+  const headings = src.match(/Same Page: [^"'`{}]+/g) ?? [];
+  assert.deepEqual(headings, [], `byline.tsx should call bylineTitle instead of writing a label itself, found: ${headings.join(' | ')}`);
+  assert.match(src, /bylineTitle\(r\)/);
 });
 
 test('byline tooltip tells the visitor what the label means and what to do, and never calls an unchecked page clean', async () => {

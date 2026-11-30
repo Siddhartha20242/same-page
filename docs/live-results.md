@@ -457,3 +457,14 @@ The same row also read "1 transitions refused", because it was the one counted n
 Both fixed and verified live: the row now reads "2 transitions refused" and "1 transition would have been refused (watch only)", and a break-glass count appears the same way. Both new tags are hidden at zero, so an enforcing site sees no empty row.
 
 The site was put back into Enforce afterwards and the setting was confirmed on screen.
+
+
+## 2026-11-30: the byline contradicted itself (Forge 3.38.0)
+
+Opened the demo runbook in Confluence. The collapsed byline reads "Same Page: names no work item", which is right: the byline finds work items from keys written in the page's own text, and this page names none. Clicking it opened a dialog headed "Same Page: **not checked**" — a different, vaguer label for the identical result.
+
+`bylineTitle` already told the two apart, and is covered by tests that assert "a page nobody can read is not the same as a page that names nothing". The byline panel simply never called it and wrote three headings of its own. All three now come from `bylineTitle`, and a test reads the component's source and fails if a hand-written "Same Page: ..." heading reappears.
+
+Verified live: the dialog now reads "Same Page: names no work item".
+
+**A note for filming.** On the demo runbook that label is correct but looks weak, because the page is reached from the Jira side through a link rather than by naming MOBL-58 in its text. Do not fix it by editing the page: the page's edit date is what the stale-version rule compares against, so an edit today would stand the rule down and take the gate refusal with it. Either leave the byline out of the video, or open the dialog and read its own explanation aloud, which says the Jira panel follows links in both directions.
