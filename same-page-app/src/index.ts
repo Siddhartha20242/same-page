@@ -39,6 +39,7 @@ import { buildAuditExport } from './core/ledgerExport';
 import { buildEvidencePack } from './core/evidencePack';
 import { recordSeverityChange } from './core/policyHistory';
 import { APPLY_ATTESTATION_TEXT, isSelfApplied, isValidApplyAttestation } from './core/applyAttestation';
+import { conflictIndex } from './core/conflictIndex';
 import { addCanon, checkCanon, deleteCanon, loadCanon } from './core/canon';
 import { canonDeps } from './canonDeps';
 import { checkPage, bylineTitle, bylineTooltip } from './core/pageCheck';
@@ -112,6 +113,17 @@ const clearGate = async (issueKey: string) => { try { await store.set(gateKey(is
 
 const issueKeyOf = (context?: Ctx) => context?.extension?.issue?.key;
 
+// A text-free Jira issue-property projection for JQL. Detection stays in buildPanelModel; this only indexes the findings it returned.
+const indexConflictCounts = async (issueKey: string, model: { findings?: { ruleId: string; severity: string }[] }) => {
+  const counts = conflictIndex(model.findings ?? []);
+  try {
+    const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/same-page.conflictCounts`, {
+      method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(counts),
+    });
+    if (!res.ok) console.log(`same-page JQL index ${issueKey}: could not update (HTTP ${res.status})`);
+  } catch (e) { console.log(`same-page JQL index ${issueKey}: could not update (${e instanceof Error ? e.message : String(e)})`); }
+};
+
 resolver.define('getPanel', async ({ context }: Req) => {
   const issueKey = issueKeyOf(context);
   if (!issueKey) return { status: 'error', message: 'This panel must be opened from a Jira issue.' };
@@ -136,6 +148,7 @@ resolver.define('getPanel', async ({ context }: Req) => {
     const marks = await loadReviewMarks(store, [...(lists.findings ?? []), ...(lists.notes ?? [])].map((f) => f.id));
     for (const f of [...(lists.findings ?? []), ...(lists.notes ?? [])]) if (marks[f.id]) f.reviewed = marks[f.id];
     // Dismissal learning: a calm hint only. Findings, severities and blockers are never hidden or changed because a rule is noisy.
+    await indexConflictCounts(issueKey, model as { findings?: { ruleId: string; severity: string }[] });
     return withNoisyRules(model as never, await loadNoisyRules(store));
   } catch (e) {
     if (needsConsent(e)) throw e;

@@ -131,3 +131,7 @@ Not read: vague amounts ("a couple of hours"), and a statement about a different
 - **Personal-data erasure:** no selective erasure or anonymization workflow exists for audit records. Handling entries can contain account IDs and user-entered reasons, and audit entries have no automatic expiry. Sites with erasure or retention obligations must assess those before installing; do not present the current ledger as GDPR-ready.
 - **Marketplace:** the app is not listed or submitted to the Atlassian Marketplace. Installation currently depends on the demo/install path.
 - **Rovo duplicates:** the five agents have appeared twice in the picker when Jira and Confluence are both installed. The likely per-installation cause is an inference; no app-side fix has been verified.
+
+
+## JQL conflict index
+The Jira entity-property index stores only two numeric counts: `decisionConflicts` for active built-in findings other than R2, and `policyConflicts` for active R2 deprecated-decision findings. It is refreshed when a work item's Same Page panel is opened. It is not a global scan, may be stale until the next panel check, and an indexing API failure is logged without changing the displayed check result. Custom rules and informational notes are not indexed. See [jql.md](jql.md).

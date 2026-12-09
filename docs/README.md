@@ -33,6 +33,7 @@ Pick the path that matches why you are here. Each path is short.
 | What is the three-minute demo? | [demo-script.md](demo-script.md) and the [visual walkthrough](demo-visuals.html) |
 | How accurate is it, honestly? | [accuracy.md](accuracy.md) |
 | How do I attach the gate to a transition? | [gate-setup.md](gate-setup.md) |
+| How do I filter work items with JQL? | [jql.md](jql.md) |
 | We must explain decisions to auditors | [regulated-teams.md](regulated-teams.md) |
 | Is it usable with a keyboard and a screen reader? | [accessibility.md](accessibility.md) |
 

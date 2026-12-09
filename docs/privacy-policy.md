@@ -74,3 +74,6 @@ A user can generate a Markdown packet on demand for the current work item. It in
 
 
 Apply also stores the applier's opaque Jira account ID in the audit chain as the approver and editor (separate fields), plus the attestation, finding id, timestamp and whether the applier matched the Jira assignee or reporter. If Jira cannot return those fields, self-application is recorded as unknown. This acknowledgement does not prevent self-approval. The page version comment may contain the display name already used by the current Apply flow.
+
+
+The Jira issue property `same-page.conflictCounts` contains only numeric counts for active built-in hard-fact and deprecated-decision findings. It contains no page text, finding identifiers or user IDs and is refreshed when the work-item panel checks the item.

@@ -1,4 +1,15 @@
 modules:
+  jira:entityProperty:
+    - key: same-page-conflict-counts-index
+      entityType: issue
+      propertyKey: same-page.conflictCounts
+      values:
+        - path: decisionConflicts
+          type: number
+          searchAlias: decisionConflicts
+        - path: policyConflicts
+          type: number
+          searchAlias: policyConflicts
   jira:workflowValidator:
     - key: same-page-gate
       name: Same Page contradiction check

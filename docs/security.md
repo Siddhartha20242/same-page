@@ -67,3 +67,7 @@ Write to 2282614@mbmc.edu.np. There is no formal disclosure program.
 | `storage:app` | Dismiss and snooze records, the hash-chained audit log, declared facts | Yes |
 
 There is no `external` egress permission, so nothing leaves Atlassian. The `llm` module is declared but inert: it sends nothing unless the developer sets `SAME_PAGE_AI=1`, calls are capped at 40 a day per installation and cached for 24 hours, and its output is rejected unless it passes the rule check.
+
+
+## JQL issue-property projection
+When the work-item panel runs a check, Same Page writes only the two numeric conflict counts to Jira issue property `same-page.conflictCounts` so Jira can index them. It writes no page text, page titles, finding identifiers or account IDs into this property. The counts are refreshed on panel checks and can be stale before the next check. The Forge manifest registers `decisionConflicts` and `policyConflicts` as numeric JQL aliases.

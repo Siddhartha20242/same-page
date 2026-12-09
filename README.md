@@ -139,6 +139,17 @@ One work item at a time looks like the panel above. A whole project looks like t
 
 That is the loop. Everything else is built around it, and you can skip it on a first read.
 
+### Find conflicted work items with JQL
+
+When a Jira work item is opened in Same Page, the app refreshes a text-free issue-property index from the same findings shown in the panel. Filter hard-fact conflicts and deprecated-decision conflicts separately:
+
+```jql
+decisionConflicts > 0
+policyConflicts > 0
+```
+
+The index is updated on panel checks; it is not a site-wide scan, and a work item that has not been opened since its docs changed may have an older count. See [docs/jql.md](docs/jql.md).
+
 <details>
 <summary><b>The other fifteen things it does</b> — team rules, declared facts, break glass, the playground, the weekly scan, the agents, and the rest</summary>
 
