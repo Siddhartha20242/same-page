@@ -1,0 +1,66 @@
+{
+  "samePageEvidencePack": 1,
+  "createdAt": "2026-12-01T00:00:00.000Z",
+  "issueKey": "PAY-7",
+  "checkStatus": "findings",
+  "pagesChecked": 1,
+  "pagesRead": [
+    "Runbook"
+  ],
+  "valuesReadFromJira": [
+    "target API version v2"
+  ],
+  "skippedRules": [],
+  "findings": [
+    {
+      "evidenceId": "evidence-1",
+      "ruleId": "R1_VERSION_MISMATCH",
+      "severity": "block",
+      "pageTitle": "Runbook",
+      "pageLine": "Call POST /api/v1/charge",
+      "pageLineNumber": 4,
+      "jiraValue": "PAY-7 targets v2",
+      "pageTimestamp": "2026-12-01T00:00:00.000Z",
+      "jiraTimestamp": "2026-12-02T00:00:00.000Z",
+      "handlingHistory": [
+        {
+          "seq": 0,
+          "at": "2026-12-01T00:00:00.000Z",
+          "event": "DISCOVERED",
+          "entryHash": "a4c232e9f99038f8fff7a52bb8adc293223cca60cff4bb2cc557c0eab9fd46e2",
+          "actorAccountId": "opaque-account"
+        }
+      ]
+    }
+  ],
+  "auditExport": {
+    "samePageAudit": 1,
+    "exportedAt": "2026-12-01T00:00:00.000Z",
+    "totalEntries": 1,
+    "from": 0,
+    "startPrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "head": "a4c232e9f99038f8fff7a52bb8adc293223cca60cff4bb2cc557c0eab9fd46e2",
+    "entries": [
+      {
+        "seq": 0,
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "at": "2026-12-01T00:00:00.000Z",
+        "ruleId": "R1_VERSION_MISMATCH:DISCOVERED",
+        "issueKey": "PAY-7",
+        "evidenceHash": "a23132d5c63e9a9929536a142764ef216f516508643019c5d4eaf2d1e1c51b60",
+        "entryHash": "a4c232e9f99038f8fff7a52bb8adc293223cca60cff4bb2cc557c0eab9fd46e2",
+        "handling": {
+          "findingId": "evidence-1",
+          "actorAccountId": "opaque-account"
+        }
+      }
+    ],
+    "missing": []
+  },
+  "footer": {
+    "chainHead": "a4c232e9f99038f8fff7a52bb8adc293223cca60cff4bb2cc557c0eab9fd46e2",
+    "verify": "Save this JSON as evidence-pack.json, then run: node scripts/verify-export.mjs evidence-pack.json",
+    "historyNote": "Finding-specific handling history is exact for events recorded with finding IDs; older legacy events may not be attributable to one finding."
+  },
+  "packHash": "75bad5fe73394f26dc936b4e6c08cb4962bec5c9313047625a37c4f9b5cab352"
+}

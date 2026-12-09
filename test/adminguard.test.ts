@@ -10,7 +10,6 @@ const resolvers = [...src.matchAll(/resolver\.define\('(\w+)'/g)].map((m) => ({ 
 // Open to any user who can see the work item. Each one acts as that user (asUser), so Jira's own permissions still apply, or it only records the viewer's own mark.
 const OPEN = new Set([
   'getPanel',            // reads the panel the viewer is allowed to see; pages the viewer cannot read are redacted
-  'exportEvidencePack',  // rebuilds the check as the viewer and exports only the short evidence lines they can already see
   'createReviewTask',    // creates a Jira task as the viewer
   'applyFix',            // edits a Confluence page as the viewer; Confluence enforces edit rights
   'ledgerView',          // read-only audit summary

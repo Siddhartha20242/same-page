@@ -36,6 +36,7 @@ if (core.approval) {
 } else if (String(core.ruleId).endsWith(':APPLIED')) {
   console.log('LEGACY  this Apply entry predates recorded attestations');
 }
+if (core.handling) check('finding history metadata has a finding id', Boolean(core.handling.findingId));
 check('entry matches entryHash', sha256(canonical(core)) === entryHash);
 if (prevFile) {
   const prev = JSON.parse(readFileSync(prevFile, 'utf8'));

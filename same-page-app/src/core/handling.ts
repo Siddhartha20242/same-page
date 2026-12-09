@@ -13,14 +13,14 @@ import type { KV } from './ledgerStore';
 
 export type HandlingEvent = 'DISCOVERED' | 'DISMISSED' | 'SNOOZED' | 'REVIEW_TASK' | 'OVERRIDE' | 'OVERRIDE_USED';
 
-export interface HandlingInput { event: HandlingEvent; ruleId: string; issueKey: string; pageId?: string; note?: string; by?: string }
+export interface HandlingInput { event: HandlingEvent; ruleId: string; issueKey: string; pageId?: string; findingId?: string; note?: string; by?: string }
 
 const flat = (s: string | undefined, max: number) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-export async function recordHandling(kv: KV, { event, ruleId, issueKey, pageId, note, by }: HandlingInput, now: () => string = () => new Date().toISOString()): Promise<boolean> {
+export async function recordHandling(kv: KV, { event, ruleId, issueKey, pageId, findingId, note, by }: HandlingInput, now: () => string = () => new Date().toISOString()): Promise<boolean> {
   try {
     const snippet = flat([note, by ? `by ${by}` : ''].filter(Boolean).join(' '), 200);
-    await appendToStore(kv, { ruleId: `${ruleId}:${event}`, evidence: { page: { id: pageId, modifiedAt: now(), ...(snippet ? { snippet } : {}) }, workItem: { key: issueKey } } });
+    await appendToStore(kv, { ruleId: `${ruleId}:${event}`, evidence: { page: { id: pageId, modifiedAt: now(), ...(snippet ? { snippet } : {}) }, workItem: { key: issueKey } }, ...(findingId ? { handling: { findingId, ...(by ? { actorAccountId: by } : {}) } } : {}) });
     return true;
   } catch { return false; }
 }

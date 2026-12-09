@@ -8,7 +8,7 @@ import type { LedgerEntry } from './ledger';
 
 export interface AuditExport {
   samePageAudit: 1; exportedAt: string; totalEntries: number; from: number; startPrevHash: string; head: string;
-  entries: Pick<LedgerEntry, 'seq' | 'prevHash' | 'at' | 'ruleId' | 'issueKey' | 'evidenceHash' | 'entryHash' | 'approval'>[];
+  entries: Pick<LedgerEntry, 'seq' | 'prevHash' | 'at' | 'ruleId' | 'issueKey' | 'evidenceHash' | 'entryHash' | 'approval' | 'handling'>[];
   /** Positions the log claims to hold that storage could not produce. An export has to state its own holes: dropping an unreadable
    *  entry and saying nothing turns a gap into a shorter list, and a shorter list looks exactly like a complete one. */
   missing: number[];
@@ -24,7 +24,7 @@ export async function buildAuditExport(kv: KV, { max = 200, now = () => new Date
   const missing: number[] = [];
   for (let i = from; i < length; i++) {
     const e = (await kv.get(`ledger:e:${i}`)) as LedgerEntry | undefined;
-    if (e) entries.push({ seq: e.seq, prevHash: e.prevHash, at: e.at, ruleId: e.ruleId, issueKey: e.issueKey, evidenceHash: e.evidenceHash, entryHash: e.entryHash, ...(e.approval ? { approval: e.approval } : {}) });
+    if (e) entries.push({ seq: e.seq, prevHash: e.prevHash, at: e.at, ruleId: e.ruleId, issueKey: e.issueKey, evidenceHash: e.evidenceHash, entryHash: e.entryHash, ...(e.approval ? { approval: e.approval } : {}), ...(e.handling ? { handling: e.handling } : {}) });
     else missing.push(i);
   }
   const past = await kv.get(`ledger:e:${length}`).catch(() => null);

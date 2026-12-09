@@ -71,3 +71,7 @@ There is no `external` egress permission, so nothing leaves Atlassian. The `llm`
 
 ## JQL issue-property projection
 When the work-item panel runs a check, Same Page writes only the two numeric conflict counts to Jira issue property `same-page.conflictCounts` so Jira can index them. It writes no page text, page titles, finding identifiers or account IDs into this property. The counts are refreshed on panel checks and can be stale before the next check. The Forge manifest registers `decisionConflicts` and `policyConflicts` as numeric JQL aliases.
+
+
+## Evidence-pack export
+The Export evidence pack action is Jira-administrator-only. It rebuilds the current work-item check as the signed-in administrator, so Confluence permissions limit the page lines included. The JSON pack includes findings, page titles and lines, Jira-side values, timestamps, exact finding IDs, matching handling events, and a full audit export capped at 2,000 entries. The full chain metadata can include other work-item keys and opaque actor account IDs; inspect and redact before sharing. The pack is generated on demand and not persisted. scripts/verify-export.mjs checks both the chain and the pack content hash; neither hash is a signature or an independent anchor for the narrative findings. A chain longer than the cap, missing entries, or a failed chain verification prevents export.

@@ -451,7 +451,7 @@ const Lifecycle = ({ proposed, applied }: { proposed: boolean; applied: boolean 
   );
 };
 
-type LedgerView = { status: 'verified' | 'broken'; length: number; head: string; reason?: string; counts?: { seen: number; applied: number; dismissed: number; snoozed: number; reviewTasks: number; gateBlocks: number; gateWouldBlock: number; gateOverrides: number }; recent: { seq: number; ruleId: string; issueKey: string | null; entryHash: string; prevHash: string }[] };
+type LedgerView = { status: 'verified' | 'broken'; length: number; head: string; isAdmin?: boolean; reason?: string; counts?: { seen: number; applied: number; dismissed: number; snoozed: number; reviewTasks: number; gateBlocks: number; gateWouldBlock: number; gateOverrides: number }; recent: { seq: number; ruleId: string; issueKey: string | null; entryHash: string; prevHash: string }[] };
 
 // The tamper-evident chain of applied fixes, read and re-verified on request. It proves the stored history was not edited or reordered;
 // it cannot stop someone with storage access from rewriting the whole chain, and it says so.
@@ -472,7 +472,7 @@ const AuditExport = () => {
 };
 
 // A narrative snapshot for this work item. It contains the short source lines already visible to this viewer; review and redact before sharing.
-const EvidencePackExport = () => {
+const EvidencePackExport = ({ isAdmin }: { isAdmin: boolean }) => {
   const [text, setText] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const go = async () => {
@@ -480,9 +480,9 @@ const EvidencePackExport = () => {
   };
   return (
     <Stack space="space.100">
-      <Heading size="xsmall">Evidence packet for this work item</Heading>
-      <Text>Builds a fresh, viewer-scoped check with the short source lines already shown in the panel. It may contain sensitive text; review and redact before sharing. This is not signed audit evidence.</Text>
-      <Button onClick={go}>Build evidence packet</Button>
+      <Heading size="xsmall">Evidence pack export</Heading>
+      <Text>Jira administrators only. Includes current viewer-readable findings, matching handling events, and the verifiable audit chain. It may contain work-item and page evidence; review and redact before sharing.</Text>
+      {isAdmin ? <Button onClick={go}>Export evidence pack</Button> : <Text>Available to Jira administrators.</Text>}
       {msg ? <Text>{msg}</Text> : null}
       {text !== null ? <Code>{text}</Code> : null}
     </Stack>
@@ -537,7 +537,7 @@ const AuditTrail = ({ autoOpen }: { autoOpen?: boolean }) => {
         <DynamicTable caption="Latest sealed events, oldest first" head={{ cells: [{ key: 'n', content: 'Entry' }, { key: 'what', content: 'What happened' }, { key: 'rule', content: 'Rule' }, { key: 'item', content: 'Work item' }, { key: 'hash', content: 'Seal' }] }} rows={rows} />
       ) : <Text>No events yet. When a finding is shown, dismissed, snoozed or fixed, it appears here.</Text>}
       <Text>Each entry is hashed together with the one before it, so editing or deleting an old one breaks every seal after it. This detects tampering; it cannot stop someone with access to the app's storage from rewriting the whole chain.</Text>
-      <EvidencePackExport />
+      <EvidencePackExport isAdmin={Boolean(l.isAdmin)} />
       <AuditExport />
     </Stack>
   );

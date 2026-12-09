@@ -24,7 +24,7 @@ Every limit below is a constant in the code. Where a limit is hit, the app says 
 |---|---|
 | Break glass | Project administrators and Jira administrators only; 24 hours; one work item; a reason of at least 8 characters; findings stay visible |
 | Draft rule | Counts findings once each; nothing is shown, noticed or blocked |
-| Audit export | The latest 100 entries as hashes only, no page text; hash-chained, not signed |
+| Audit export | Jira administrators can export the full chain (up to 2,000 entries) and a current per-work-item JSON evidence pack; hash-chained, not signed |
 | Storage values | Forge storage rejects `null`, so cleared values are stored as an expired or empty marker |
 
 ## Fact registry
@@ -125,7 +125,7 @@ Not read: vague amounts ("a couple of hours"), and a statement about a different
 
 - **Policy and decision memory:** R2 spots a deprecated decision page; custom rules can match explicit phrases and declared facts can compare explicit values. Same Page does not store an authoritative, versioned policy such as “never deploy Fridays,” nor does it evaluate whether a team decision is being followed.
 - **Owner availability:** a declared owner name is only a fact to compare. The app does not read calendars, leave status or on-call schedules.
-- **Evidence exports:** the audit export contains hashes and metadata for offline verification, not a narrative evidence pack with full source lines and context. Evidence text is intentionally minimized; the export is not an auditor-ready case file. The Audit Trail also offers an on-demand per-work-item Markdown packet with visible evidence lines and coverage; it is unsigned, not stored by the app, and must be reviewed/redacted before sharing.
+- **Evidence pack:** only Jira administrators can export it. The app reruns the check as that administrator, so Confluence permissions constrain source lines. The JSON contains the current findings and matched audit events plus the full chain, capped at 2,000 entries; a missing or invalid chain stops export. The pack and chain are not signed or compliance-certified, the chain metadata can expose other issue keys and actor account IDs, and the file is not retained by the app. Inspect and redact before sharing. See [security.md](security.md).
 - **Independent approval:** Apply requires the app's normal edit permission and a human click. It does not require a second person or prevent the person who initiated the action from applying it.
 - **Policy history:** built-in severity changes are now appended to the tamper-evident chain with before/after values and actor. This is not a signed versioned policy snapshot and does not cover custom rules, declared facts or gate mode.
 - **Personal-data erasure:** no selective erasure or anonymization workflow exists for audit records. Handling entries can contain account IDs and user-entered reasons, and audit entries have no automatic expiry. Sites with erasure or retention obligations must assess those before installing; do not present the current ledger as GDPR-ready.

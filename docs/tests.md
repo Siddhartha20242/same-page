@@ -18,7 +18,7 @@
 | Soft gate and weekly scan | `softgate` | Only a move to Done counts, one notice per set of blockers, names rules and a count and never page text; the scan keeps per-project counts and marks what is new. |
 | Gate | `gate`, `ruleCatalog` | Fail-open behaviour, cache rules, the refusal message, page-text redaction, per-rule severity settings. |
 | Security | `security`, `receipt`, `pin`, `ledgerintegrity` | Permission-based redaction, the hash chain and tamper detection, the pin guard. `ledgerintegrity` covers the ways a log could report itself clean when it is not: a deleted or rewound index, a receipt for an entry that was never stored, an export that drops what it could not read, and concurrent writers. |
-| Evidence packet and policy history | `evidencepack`, `policyhistory` | A viewer-scoped Markdown packet reports checked coverage and short evidence lines without full page bodies; built-in severity changes append before/after values and actor to the tamper-evident chain. Neither is signed policy or compliance evidence. |
+| Evidence pack and policy history | `evidencepack`, `policyhistory` | An admin-only JSON pack joins a fresh viewer-scoped check to exact finding IDs and audit events; its content hash and chain are checked offline. Built-in severity changes append before/after values and actor to the tamper-evident chain. Neither is signed policy or compliance evidence. |
 | Agent tools, overview, byline | `tools`, `overview`, `platform` | Tool answers, the project overview, the page check. |
 | Demo data | `seeddeps` | Demo creation and resume after a partial failure. |
 

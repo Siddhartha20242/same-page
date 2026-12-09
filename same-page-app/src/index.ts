@@ -135,7 +135,7 @@ resolver.define('getPanel', async ({ context }: Req) => {
     const present = [...(shown.findings ?? []), ...(shown.notes ?? [])] as { id: string; ruleId?: string; pageId?: string }[];
     await markSeen(store, present.map((f) => f.id), async (id) => {         // the first-seen event is written before the finding counts as seen
       const f = present.find((x) => x.id === id);
-      return f?.ruleId ? recordHandling(store as KV, { event: 'DISCOVERED', ruleId: f.ruleId, issueKey, pageId: f.pageId }) : true;
+      return f?.ruleId ? recordHandling(store as KV, { event: 'DISCOVERED', ruleId: f.ruleId, issueKey, pageId: f.pageId, findingId: id }) : true;
     }, (id) => present.find((f) => f.id === id)?.ruleId);
     // The panel runs with THIS viewer's permissions, so pages they cannot read are missing from the model. A snapshot with blockers is evidence and is kept for the gate; an
     // all-clear is never cached from here, because the gate trusts a fresh all-clear without re-checking (the app-scoped soft gate warms that case).
@@ -175,7 +175,7 @@ resolver.define('createReviewTask', async ({ payload, context }: Req<{ findingId
   await bump(store, 'reviewTasks');
   await recordOutcome(store, (finding as { ruleId?: string }).ruleId, 'acted');
   const taskKey = ((await res.json()) as { key: string }).key;
-  await recordHandling(store as KV, { event: 'REVIEW_TASK', ruleId: (finding as { ruleId?: string }).ruleId ?? 'UNKNOWN', issueKey, pageId: (finding as { pageId?: string }).pageId, note: `task ${taskKey}`, by: context?.accountId });
+  await recordHandling(store as KV, { event: 'REVIEW_TASK', ruleId: (finding as { ruleId?: string }).ruleId ?? 'UNKNOWN', issueKey, pageId: (finding as { pageId?: string }).pageId, findingId: payload?.findingId, note: `task ${taskKey}`, by: context?.accountId });
   return { key: taskKey };
 });
 
@@ -235,8 +235,8 @@ resolver.define('ledgerView', async ({ context }: Req) => {
   const recent = recentForViewer(raw as (LedgerEntry | undefined)[], { admin, current: issueKeyOf(context) }).map((e) => ({ seq: e.seq, at: e.at, ruleId: e.ruleId, issueKey: e.issueKey, entryHash: e.entryHash.slice(0, 12), prevHash: e.prevHash.slice(0, 12) }));
   const counts = await readCounts(store);
   return verified.ok
-    ? { status: 'verified', length, head: head.slice(0, 12), recent, counts }
-    : { status: 'broken', length, head: head.slice(0, 12), reason: (verified as { reason?: string }).reason ?? 'chain does not verify', brokenAt: (verified as { brokenAt?: number }).brokenAt ?? null, recent, counts };
+    ? { status: 'verified', length, head: head.slice(0, 12), recent, counts, isAdmin: admin }
+    : { status: 'broken', length, head: head.slice(0, 12), isAdmin: admin, reason: (verified as { reason?: string }).reason ?? 'chain does not verify', brokenAt: (verified as { brokenAt?: number }).brokenAt ?? null, recent, counts };
 });
 
 // Rules tab: the eleven rules with their current severity. Anyone can read it; only a Jira administrator can change a severity, because it
@@ -328,12 +328,19 @@ resolver.define('exportAudit', async () => {
 // A viewer-scoped narrative packet for the open work item. The live check runs as that viewer, so the packet cannot quote pages they cannot read.
 // It includes only the same short evidence lines already shown in the panel, not whole page bodies or actor identifiers.
 resolver.define('exportEvidencePack', async ({ context }: Req) => {
+  if (!(await isJiraAdmin())) return { ok: false, reason: 'Only a Jira administrator can export an evidence pack.' };
   const issueKey = issueKeyOf(context);
   if (!issueKey) return { ok: false, reason: 'Open this from a Jira work item.' };
   try {
-    const base = await buildPanelModel(issueKey, { ...makeDeps(), rules: await rulesNow() });
-    const model = filterModelByTriage(withSeverities(base as never, await overridesNow()) as never, await loadTriage(issueKey, store)) as never;
-    return { ok: true, text: buildEvidencePack(model, new Date().toISOString()) };
+    // The Jira administrator still receives only pages the signed-in viewer can read: makeDeps uses api.asUser().
+    const base = withSeverities(await buildPanelModel(issueKey, { ...makeDeps(), rules: await rulesNow() }) as never, await overridesNow()) as never;
+    const audit = await buildAuditExport(store as KV, { max: 2000 });
+    if (audit.from !== 0) return { ok: false, reason: 'The audit chain is longer than the pack verifier supports. Export the audit trail separately.' };
+    if (audit.missing.length || audit.beyondIndex != null) return { ok: false, reason: 'The audit chain is incomplete; no evidence pack was created.' };
+    const verified = await verifyStored(store as KV);
+    if (!verified.ok) return { ok: false, reason: 'The audit chain does not verify; no evidence pack was created.' };
+    const pack = buildEvidencePack(base, audit, new Date().toISOString());
+    return { ok: true, text: JSON.stringify(pack, null, 2) };
   } catch (e) {
     if (needsConsent(e)) throw e;
     return { ok: false, reason: 'The evidence packet could not be built. Try again.' };
@@ -433,7 +440,7 @@ resolver.define('triage', async ({ payload, context }: Req<{ findingId?: string;
   if (out.ok) {
     await clearGate(issueKey); await bump(store, kind === 'snooze' ? 'snoozed' : 'dismissed');
     const meta = out as { ruleId?: string; pageId?: string };
-    if (meta.ruleId) await recordHandling(store as KV, { event: kind === 'snooze' ? 'SNOOZED' : 'DISMISSED', ruleId: meta.ruleId, issueKey, pageId: meta.pageId, note: kind === 'dismiss' ? `reason: ${payload?.reason ?? ''}` : 'for 7 days', by: context?.accountId });
+    if (meta.ruleId) await recordHandling(store as KV, { event: kind === 'snooze' ? 'SNOOZED' : 'DISMISSED', ruleId: meta.ruleId, issueKey, pageId: meta.pageId, findingId: payload?.findingId, note: kind === 'dismiss' ? `reason: ${payload?.reason ?? ''}` : 'for 7 days', by: context?.accountId });
   }
   return out;
 });
