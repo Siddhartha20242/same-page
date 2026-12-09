@@ -21,8 +21,27 @@ Open any work item, **Same Page** > **Audit trail**. The panel shows, for that s
 These are plain counters in the app's own storage. They hold no page text, titles or names. Applied fixes are also sealed in the audit
 chain, which you can re-verify with `node scripts/verify-receipt.mjs`.
 
-## What you still have to ask people (the counters cannot)
-Each finding in the panel has "Yes, it is real" and "No, false alarm" buttons, so the first row below is recorded by the app as people work. Record the rest per finding, in a spreadsheet, with the person's own words:
+## What to record
+Each finding in the panel has **Yes, it is real** and **No, false alarm** buttons. For each finding, record these fields in a pilot log (the app stores only the review mark and counts):
+
+| Field | Allowed value / format |
+|---|---|
+| Team label | Stable pseudonym such as Team A; do not record a person's name |
+| Review date | ISO date (`YYYY-MM-DD`) |
+| Finding reference | Finding ID or a locally assigned study ID; keep Jira key out of any shared report |
+| Rule | Rule ID (R1–R11 or custom rule label) |
+| Reviewer verdict | Real / false alarm / undecided; undecided means not yet reviewed and is not part of the precision denominator |
+| Missed contradiction | Yes / no; reviewed only when checking a sampled page/task that Same Page did not flag |
+| Page would mislead someone | Short explanation, with no sensitive text unless the team permits it |
+| Resolution | Apply / fixed by hand / review task / dismissed / left open |
+| Gate outcome | Blocked / would block in watch mode / did not block / not used |
+| Manual review time | Minutes, measured by the reviewer; leave blank if not measured |
+| Notes | Optional, redacted; no names or copied page bodies |
+
+Do not treat a hidden or unreviewed finding as false. For a missed-contradiction count, reviewers must also sample work items/pages where Same Page reported no finding and label whether a contradiction was present. The app does not infer false negatives from its finding review buttons.
+
+## Questions to ask per finding (the counters cannot)
+Record the rest per finding, in a spreadsheet, with the person's own words:
 | Question | Why |
 |---|---|
 | Was this a real contradiction, or a false alarm? (yes / no / unsure) | the only honest precision number |
@@ -34,11 +53,15 @@ Each finding in the panel has "Yes, it is real" and "No, false alarm" buttons, s
 ## The pilot report
 As a Jira administrator, open the Same Page panel, then Rules and settings > Gate and pilot > Show the pilot report. It prints the counts, the real and false-alarm marks per rule and the caveats, with no page text or names. Paste it into your reply; that is all we need.
 
+## Sample-size rule and formulas
+- Report precision separately for each rule. `n = real + false alarm`; `precision = real / (real + false alarm)`. Undecided findings are excluded from both numerator and denominator and reported separately. If `n < 10`, label it **sample under 10 — not a measurement**. At `n >= 10`, call it a descriptive pilot estimate only, not a general accuracy claim.
+- Recall needs a reviewed set that includes findings Same Page missed: `recall = true positives / (true positives + false negatives)`. Do not publish recall from the finding buttons alone; they only label findings the app produced. If the pilot did not sample unflagged work, say **recall unavailable**.
+
 ## How to report it
-- Report counts and the precision from the "real contradiction?" answers with the sample size ("7 of 9 shown findings were real").
+- Report per-rule real / false alarm / undecided counts, precision and its sample size. State the number of teams and calendar days. If it is one team for one week, say that.
 - Report false positives and misses plainly, and which rule they came from.
-- Quote people only with their permission. Say how many teams and how many days. If it is one team for one week, say that.
+- Quote people only with their permission. Do not combine fixture scores with pilot results.
 - Keep this separate from the seeded demo data, which is created by the app and proves nothing about real usage.
 
 ## Sample size to aim for
-Even 20 to 30 reviewed findings across 2 or 3 teams is enough to say something honest about precision. Below about 10, say so.
+Aim for at least 10 marked findings per rule before showing a numeric per-rule precision; below 10, the report warns that it is not a measurement. This is a minimum reporting threshold, not a claim of statistical confidence. A pilot with too few findings for a rule should show its counts and keep precision marked as preliminary.

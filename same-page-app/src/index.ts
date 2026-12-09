@@ -123,7 +123,7 @@ resolver.define('getPanel', async ({ context }: Req) => {
     await markSeen(store, present.map((f) => f.id), async (id) => {         // the first-seen event is written before the finding counts as seen
       const f = present.find((x) => x.id === id);
       return f?.ruleId ? recordHandling(store as KV, { event: 'DISCOVERED', ruleId: f.ruleId, issueKey, pageId: f.pageId }) : true;
-    });
+    }, (id) => present.find((f) => f.id === id)?.ruleId);
     // The panel runs with THIS viewer's permissions, so pages they cannot read are missing from the model. A snapshot with blockers is evidence and is kept for the gate; an
     // all-clear is never cached from here, because the gate trusts a fresh all-clear without re-checking (the app-scoped soft gate warms that case).
     const snap = cacheableFromPanel(snapshotFromModel(model));
@@ -265,7 +265,8 @@ resolver.define('setGateMode', async ({ payload }: Req<{ mode?: string }>) => {
 });
 resolver.define('pilotReport', async () => {
   if (!(await isJiraAdmin())) return { ok: false, reason: 'Only a Jira administrator can create the pilot report.' };
-  const text = buildPilotReport({ impact: await loadImpact(store as KV), reviews: await loadReviewCounts(store), gateMode: toGateMode(await store.get(GATE_MODE_KEY).catch(() => null)), customRules: (await loadCustomDefs(store)).length, on: new Date().toISOString().slice(0, 10) });
+  const seenByRule = await store.get('metrics:seen-by-rule').catch(() => ({}));
+  const text = buildPilotReport({ impact: await loadImpact(store as KV), reviews: await loadReviewCounts(store), seenByRule: (seenByRule && typeof seenByRule === 'object' ? seenByRule : {}) as Record<string, number>, gateMode: toGateMode(await store.get(GATE_MODE_KEY).catch(() => null)), customRules: (await loadCustomDefs(store)).length, on: new Date().toISOString().slice(0, 10) });
   return { ok: true, text };
 });
 resolver.define('saveCanonFact', async ({ payload }: Req<{ subject?: unknown; value?: unknown }>) => {

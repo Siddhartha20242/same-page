@@ -1,5 +1,7 @@
 # Accuracy on authored wording
 
+> **No real-team data yet.** All figures below come from author-written fixtures; they are not real-world precision or recall.
+
 This page reports what we measured and what it does not show. Every case was written by the authors. None comes from a real site, and no real team has used the app, so these are not real-world accuracy figures.
 
 ## What was run

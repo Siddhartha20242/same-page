@@ -47,8 +47,8 @@ Every limit below is a constant in the code. Where a limit is hit, the app says 
 ## Gate mode and pilot report
 Watch only changes only the answer the validator gives (always allow) and adds one counter; findings, the panel and the soft gate notices are unchanged. The pilot report holds counts only and is built on demand for an administrator; it is not stored.
 
-## Review marks
-One mark per finding id, at most 30 ids read per panel load, counts capped at 100,000 per rule. A finding whose evidence changes gets a new id and so a new mark.
+## Review marks and pilot report
+One mark per finding id, at most 30 ids read per panel load, counts capped at 100,000 per rule. A finding whose evidence changes gets a new id and so a new mark. First-shown counts per rule begin when this per-rule counter is installed; earlier history may be missing from undecided counts. Precision is real / (real + false alarm) using decided findings only. Per-rule sample sizes under 10 are labeled “not a measurement.” Recall is unavailable unless a team separately reviews sampled pages/work items with no finding and counts missed contradictions.
 
 ## Overview extras
 | Item | Behaviour |

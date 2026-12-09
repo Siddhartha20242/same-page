@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyGateMode, toGateMode } from '../src/gate.ts';
-import { buildPilotReport } from '../src/pilotReport.ts';
+import { buildPilotReport, pilotRuleCounts } from '../src/pilotReport.ts';
 import { loadImpact } from '../src/impact.ts';
 import { markFinding, loadReviewCounts } from '../src/review.ts';
 import { bump } from '../src/metrics.ts';
@@ -26,10 +26,19 @@ test('the impact line and the pilot report carry the watch-only count, per-rule 
   await markFinding(s, { id: 'b', ruleId: 'R1_VERSION_MISMATCH', verdict: 'false' });
   const impact = await loadImpact(s as never);
   assert.match(impact.line, /3 would have been refused in watch-only mode/);
-  const text = buildPilotReport({ impact, reviews: await loadReviewCounts(s), gateMode: 'watch', customRules: 2, on: '2026-11-06' });
+  const reviews = await loadReviewCounts(s);
+  const text = buildPilotReport({ impact, reviews, seenByRule: { R1_VERSION_MISMATCH: 4 }, gateMode: 'watch', customRules: 2, on: '2026-11-06' });
   assert.match(text, /Gate: watch only; transitions refused: 0; would have been refused in watch-only mode: 3/);
-  assert.match(text, /R1 Stale version: 1 real, 1 false alarm/);
-  assert.match(text, /Under 10 reviewed findings is too few/);
+  assert.match(text, /R1 Stale version: 1 real, 1 false alarm, 2 undecided; precision 50\.0% \(sample under 10 — not a measurement\)/);
+  assert.match(text, /Recall is unavailable/);
+  assert.match(text, /Fewer than 10 marked findings for a rule is not a measurement/);
   assert.match(text, /Time saved: not stated\./);
   assert.doesNotMatch(text, /PAY-\d|acct-|https?:/);
+});
+
+test('per-rule pilot counts clamp the denominator to reviewed marks and calculate precision only from decided findings', () => {
+  const [r1] = pilotRuleCounts({ R1_VERSION_MISMATCH: 12 }, { R1_VERSION_MISMATCH: { real: 8, false: 2 } });
+  assert.deepEqual([r1!.real, r1!.falseAlarm, r1!.undecided, r1!.sampleSize, r1!.precision], [8, 2, 2, 10, 0.8]);
+  const r2 = pilotRuleCounts({}, { R2_DEPRECATED_DECISION_ACTIVE_WORK: { real: 1, false: 1 } }).find((r) => r.ruleId === 'R2_DEPRECATED_DECISION_ACTIVE_WORK')!;
+  assert.deepEqual([r2.undecided, r2.sampleSize, r2.precision], [0, 2, 0.5]);
 });

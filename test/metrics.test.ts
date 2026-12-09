@@ -23,6 +23,13 @@ test('a finding is counted once, the first time it is shown, however often the p
   assert.equal((await readCounts(s)).seen, 3);
 });
 
+test('first-shown counts are retained per rule for pilot undecided totals', async () => {
+  const s = mem();
+  await markSeen(s, ['a', 'b', 'a'], undefined, (id) => id === 'a' ? 'R1' : 'R2');
+  await markSeen(s, ['a', 'b', 'c'], undefined, (id) => id === 'c' ? 'R1' : 'R2');
+  assert.deepEqual(s.m.get('metrics:seen-by-rule'), { R1: 2, R2: 1 });
+});
+
 test('a broken store never throws into the panel or the gate', async () => {
   const broken = { get: async () => { throw new Error('kvs down'); }, set: async () => { throw new Error('kvs down'); } };
   await bump(broken, 'applied');

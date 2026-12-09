@@ -19,7 +19,7 @@ Pick the path that matches why you are here. Each path is short.
 | Why is no model used for detection? | [README: Why detection has no model](../README.md#why-detection-has-no-model) |
 | What data does it read, keep and send? | [security.md](security.md), [privacy-policy.md](privacy-policy.md) |
 | What does it do when something fails or is too big? | [limits.md](limits.md) |
-| How accurate is it? | [public-data-probe.md](public-data-probe.md) (hand-labelled, with its false positives) and [impact.md](impact.md) (what is not yet measured) |
+| How accurate is it? | [accuracy.md](accuracy.md) (authored fixtures only), [pilot-kit.md](pilot-kit.md) (field list, formulas and sample rule), and [public-data-probe.md](public-data-probe.md) |
 | What do the tests cover? | [tests.md](tests.md) |
 | I am judging or reviewing the project | [judge-brief.md](judge-brief.md), [judging-map.md](judging-map.md), [gap-register.md](gap-register.md) |
 
