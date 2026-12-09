@@ -14,7 +14,7 @@ import type { ApplyAudit } from './applyAttestation';
 
 /** Evidence as stored in the ledger: the page may carry a `text` field that minimizeEvidence strips. */
 export type LedgerEvidence = Evidence & { page?: Evidence['page'] & { text?: string } };
-export interface EntryCore { seq: number; prevHash: string; at: string; ruleId: string; issueKey: string | null; evidenceHash: string; approval?: ApplyAudit; handling?: { findingId: string; actorAccountId?: string } }
+export interface EntryCore { seq: number; prevHash: string; at: string; ruleId: string; issueKey: string | null; evidenceHash: string; approval?: ApplyAudit; handling?: { findingId?: string; actorAccountId?: string } }
 export interface LedgerEntry extends EntryCore { evidence?: LedgerEvidence; entryHash: string }
 export type VerifyResult = { ok: true; head: string; length: number } | { ok: false; brokenAt: number; reason: string };
 
@@ -41,7 +41,7 @@ export function minimizeEvidence(evidence: LedgerEvidence): LedgerEvidence {
 
 // An entry commits to its evidence by HASH. The evidence itself can later be dropped (compactEntry) to save storage
 // without breaking the chain, because the chain links are computed over the hash, not the text.
-export function nextEntry({ seq, prevHash }: { seq: number; prevHash: string }, finding: Pick<Finding, 'ruleId' | 'evidence'> & { audit?: ApplyAudit; handling?: { findingId: string; actorAccountId?: string } }, now: () => string = () => new Date().toISOString()): LedgerEntry {
+export function nextEntry({ seq, prevHash }: { seq: number; prevHash: string }, finding: Pick<Finding, 'ruleId' | 'evidence'> & { audit?: ApplyAudit; handling?: { findingId?: string; actorAccountId?: string } }, now: () => string = () => new Date().toISOString()): LedgerEntry {
   const evidence = minimizeEvidence(finding.evidence);
   const core: EntryCore = {
     seq,
@@ -56,7 +56,7 @@ export function nextEntry({ seq, prevHash }: { seq: number; prevHash: string }, 
   return { ...core, evidence, entryHash: sha256(canonicalize(core)) };
 }
 
-export function appendFinding(chain: LedgerEntry[], finding: Pick<Finding, 'ruleId' | 'evidence'> & { audit?: ApplyAudit; handling?: { findingId: string; actorAccountId?: string } }, now?: () => string): LedgerEntry[] {
+export function appendFinding(chain: LedgerEntry[], finding: Pick<Finding, 'ruleId' | 'evidence'> & { audit?: ApplyAudit; handling?: { findingId?: string; actorAccountId?: string } }, now?: () => string): LedgerEntry[] {
   const prev = chain[chain.length - 1];
   return [...chain, nextEntry({ seq: chain.length, prevHash: prev ? prev.entryHash : GENESIS }, finding, now)];
 }

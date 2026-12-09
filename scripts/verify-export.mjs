@@ -48,7 +48,7 @@ for (const entry of bundle.entries) {
     process.exit(1);
   }
   const h = entry.handling;
-  if (h && (!h.findingId || (h.actorAccountId != null && typeof h.actorAccountId !== 'string'))) { console.error(`BROKEN: entry ${entry.seq} has incomplete finding-history metadata.`); process.exit(1); }
+  if (h && (!(h.findingId || h.actorAccountId) || (h.findingId != null && typeof h.findingId !== 'string') || (h.actorAccountId != null && typeof h.actorAccountId !== 'string'))) { console.error(`BROKEN: entry ${entry.seq} has incomplete finding-history metadata.`); process.exit(1); }
 }
 if (!bundle.entries.length) {
   if (bundle.totalEntries === 0 && bundle.head === GENESIS) { console.log('OK: an empty log (no entries have ever been recorded).'); process.exit(0); }

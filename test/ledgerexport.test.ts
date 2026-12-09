@@ -16,7 +16,8 @@ test('the audit export holds hashes and no evidence text, covers the latest entr
   for (let i = 0; i < 6; i++) await recordHandling(s, { event: i % 2 ? 'DISMISSED' : 'DISCOVERED', ruleId: 'R1_VERSION_MISMATCH', issueKey: 'PAY-1', note: i % 2 ? 'reason: secret reason text' : undefined, by: 'acct-9' });
   const full = await buildAuditExport(s as never);
   assert.equal(full.entries.length, 6);
-  assert.doesNotMatch(JSON.stringify(full), /secret reason text|acct-9|evidence"/);
+  assert.doesNotMatch(JSON.stringify(full), /secret reason text|evidence"/);
+  assert.equal(full.entries.some((entry) => entry.handling?.actorAccountId === 'acct-9'), true, 'actor IDs belong in structured audit metadata');
   const part = await buildAuditExport(s as never, { max: 3 });
   assert.equal(part.from, 3);
   assert.equal(part.entries.length, 3);

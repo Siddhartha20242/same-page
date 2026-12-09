@@ -19,8 +19,8 @@ const flat = (s: string | undefined, max: number) => String(s ?? '').replace(/\s
 
 export async function recordHandling(kv: KV, { event, ruleId, issueKey, pageId, findingId, note, by }: HandlingInput, now: () => string = () => new Date().toISOString()): Promise<boolean> {
   try {
-    const snippet = flat([note, by ? `by ${by}` : ''].filter(Boolean).join(' '), 200);
-    await appendToStore(kv, { ruleId: `${ruleId}:${event}`, evidence: { page: { id: pageId, modifiedAt: now(), ...(snippet ? { snippet } : {}) }, workItem: { key: issueKey } }, ...(findingId ? { handling: { findingId, ...(by ? { actorAccountId: by } : {}) } } : {}) });
+    const snippet = flat(note ?? '', 200);
+    await appendToStore(kv, { ruleId: `${ruleId}:${event}`, evidence: { page: { id: pageId, modifiedAt: now(), ...(snippet ? { snippet } : {}) }, workItem: { key: issueKey } }, ...(findingId || by ? { handling: { ...(findingId ? { findingId } : {}), ...(by ? { actorAccountId: by } : {}) } } : {}) });
     return true;
   } catch { return false; }
 }

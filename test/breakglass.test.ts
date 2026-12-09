@@ -35,9 +35,10 @@ test('granting and using an override are sealed in the hash chain with the reaso
   await recordHandling(s, { event: 'OVERRIDE', ruleId: 'GATE', issueKey: 'PAY-1', note: 'reason: Emergency hotfix for INC-991', by: 'acct-1' });
   await recordHandling(s, { event: 'OVERRIDE_USED', ruleId: 'GATE', issueKey: 'PAY-1', note: 'transition allowed' });
   assert.ok((await verifyStored(s)).ok);
-  const e = s.m.get('ledger:e:0') as { ruleId: string; evidence: { page: { snippet: string } } };
+  const e = s.m.get('ledger:e:0') as { ruleId: string; evidence: { page: { snippet: string } }; handling: { actorAccountId?: string } };
   assert.equal(e.ruleId, 'GATE:OVERRIDE');
-  assert.match(e.evidence.page.snippet, /Emergency hotfix for INC-991 by acct-1/);
+  assert.equal(e.evidence.page.snippet, 'reason: Emergency hotfix for INC-991');
+  assert.equal(e.handling.actorAccountId, 'acct-1');
 });
 
 // Forge storage rejects a null value ("Provided request body is invalid"), which broke Revoke on a real site. A store that behaves the same way:

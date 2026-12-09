@@ -14,9 +14,10 @@ test('a finding gets a handling timeline in the same verified chain, with who an
   const v = await verifyStored(s);
   assert.ok(v.ok);
   assert.equal((await headOf(s)).length, 3);
-  const e1 = s.m.get('ledger:e:1') as { ruleId: string; evidence: { page: { snippet: string } } };
+  const e1 = s.m.get('ledger:e:1') as { ruleId: string; evidence: { page: { snippet: string } }; handling: { actorAccountId?: string } };
   assert.equal(e1.ruleId, 'R1_VERSION_MISMATCH:DISMISSED');
-  assert.match(e1.evidence.page.snippet, /reason: intentional rollback section by acct-123/);
+  assert.equal(e1.evidence.page.snippet, 'reason: intentional rollback section');
+  assert.equal(e1.handling.actorAccountId, 'acct-123');
   assert.equal((s.m.get('ledger:e:0') as { evidence: { page: { snippet?: string } } }).evidence.page.snippet, undefined);   // discovery records no person
 });
 
