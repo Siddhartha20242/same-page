@@ -242,6 +242,7 @@ All of this was observed on real Jira and Confluence sites: a dev site, and a se
 - The manifest declares no `permissions.external`, so the app calls only Atlassian APIs.
 - Panel actions use `asUser`, so reads and writes follow the person's own Confluence permissions. The gate checks page read permission for the person making the transition before it quotes any page text, and shows a redacted message if it cannot tell. If that person cannot read a page, the refusal shows the rule name but not the page title or text.
 - Forge storage holds dismiss and snooze records, the audit chain, and counters. The counters hold no page text, titles or names, and the pin guard's comment names no page title or text.
+- Apply and handling metadata store opaque Jira account IDs. There is no selective erasure job: rewriting an old actor changes the hash chain and Jira receipt anchors. Review [docs/security.md](docs/security.md) and [docs/privacy-policy.md](docs/privacy-policy.md); do not treat the audit log as GDPR-ready.
 - Detection never calls a model. The shipped app sends nothing to a model unless the developer sets `SAME_PAGE_AI=1`, because Forge LLM calls are billed. When on, it may reword one ambiguous line, capped at 40 calls a day and cached for 24 hours, limited to version-only changes, and its output is rejected unless it passes the rule check.
 - Same Page reads Confluence pages and Jira fields through their standard APIs. It does not use the Teamwork Graph.
 - Setting the `SAME_PAGE_KILL` environment variable makes the gate allow everything.

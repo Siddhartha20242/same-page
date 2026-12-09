@@ -325,8 +325,8 @@ resolver.define('exportAudit', async () => {
   if (!(await isJiraAdmin())) return { ok: false, reason: 'Only a Jira administrator can export the audit trail.' };
   return { ok: true, text: JSON.stringify(await buildAuditExport(store as KV, { max: 100 }), null, 1) };
 });
-// A viewer-scoped narrative packet for the open work item. The live check runs as that viewer, so the packet cannot quote pages they cannot read.
-// It includes only the same short evidence lines already shown in the panel, not whole page bodies or actor identifiers.
+// An admin-only JSON evidence pack for the open work item. The live check still runs as the signed-in administrator, so Confluence permissions
+// constrain page lines. The full audit metadata can contain other issue keys and opaque actor account IDs; review/redact before sharing.
 resolver.define('exportEvidencePack', async ({ context }: Req) => {
   if (!(await isJiraAdmin())) return { ok: false, reason: 'Only a Jira administrator can export an evidence pack.' };
   const issueKey = issueKeyOf(context);
