@@ -4,7 +4,7 @@ Same Page is a Forge app for Jira and Confluence. It finds contradictions betwee
 
 Pick the path that matches why you are here. Each path is short.
 
-**Short review:** [judge brief](judge-brief.md) · [60-second demo](demo-60s.md) · [three-minute demo](demo-script.md) · [visual walkthrough](demo-visuals.html) · [known-gap register](gap-register.md)
+**Short review:** [judge brief](judge-brief.md) · [60-second demo](demo.md) · [three-minute demo](demo-script.md) · [visual walkthrough](demo-visuals.html) · [known-gap register](gap-register.md)
 
 ## "I want to see what it does" (5 minutes)
 
@@ -31,7 +31,7 @@ Pick the path that matches why you are here. Each path is short.
 | What is the agent firewall idea? | [firewall.md](firewall.md) |
 | What else is on the Marketplace? | [alternatives.md](alternatives.md) |
 | What is the three-minute demo? | [demo-script.md](demo-script.md) and the [visual walkthrough](demo-visuals.html) |
-| What is the 60-second demo? | [demo-60s.md](demo-60s.md) |
+| What is the 60-second demo? | [demo.md](demo.md) |
 | How accurate is it, honestly? | [accuracy.md](accuracy.md) |
 | How do I attach the gate to a transition? | [gate-setup.md](gate-setup.md) |
 | How do I filter work items with JQL? | [jql.md](jql.md) |

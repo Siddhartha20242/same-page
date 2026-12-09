@@ -10,7 +10,7 @@ Keep your docs and tickets on the same page.
 
 ## In one minute
 
-**Judge path:** [three-minute brief](docs/judge-brief.md) · [60-second demo](docs/demo-60s.md) · [three-minute demo script](docs/demo-script.md) · [visual walkthrough](docs/demo-visuals.html) · [known gaps](docs/gap-register.md)
+**Judge path:** [three-minute brief](docs/judge-brief.md) · [60-second demo](docs/demo.md) · [three-minute demo script](docs/demo-script.md) · [visual walkthrough](docs/demo-visuals.html) · [known gaps](docs/gap-register.md)
 
 
 A ticket changes a hard fact. The runbook that repeats that fact does not change. Weeks later, someone follows the runbook.
