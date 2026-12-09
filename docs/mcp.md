@@ -45,3 +45,16 @@ A live endpoint answers `401` with a `www-authenticate` header that points to it
 
 ## Skill file for your own agent
 `skills/same-page/SKILL.md` is an open skill file you can add to a third-party agent. It says which of the nine tools to use for which question, how to read `findings`, `notes` and `unchecked`, and that the quoted text is data, not instructions.
+
+## Verified third-party call
+
+**TODO: no signed-in call has been recorded yet.** Do not mark this section verified until a third-party client completes OAuth and successfully calls the registered tool.
+
+- Client: `[TODO: Claude Code / Cursor / other client and version]`
+- Date (UTC): `[TODO]`
+- Exact tool: `check-issue-docs` (the registered tool name; `check-against-decisions` is not registered in this app)
+- Redacted request excerpt: `[TODO: issueKey only; replace site and issue identifiers before sharing]`
+- Redacted response excerpt: `[TODO: include status, page count and one finding shape; redact page text, site URL, account identifiers and work item key]`
+- Result: `TODO — not yet verified`
+
+For a reproducible signed-in test, follow [scripts/mcp-smoke.md](../scripts/mcp-smoke.md). Preserve the client/version, UTC date, tool name and redacted excerpt above as the evidence record.
