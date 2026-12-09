@@ -4,7 +4,7 @@ Same Page is a Forge app for Jira and Confluence. It finds contradictions betwee
 
 Pick the path that matches why you are here. Each path is short.
 
-**Short review:** [judge brief](judge-brief.md) · [three-minute demo](demo-script.md) · [visual walkthrough](demo-visuals.html) · [known-gap register](gap-register.md)
+**Short review:** [judge brief](judge-brief.md) · [60-second demo](demo-60s.md) · [three-minute demo](demo-script.md) · [visual walkthrough](demo-visuals.html) · [known-gap register](gap-register.md)
 
 ## "I want to see what it does" (5 minutes)
 
@@ -31,6 +31,7 @@ Pick the path that matches why you are here. Each path is short.
 | What is the agent firewall idea? | [firewall.md](firewall.md) |
 | What else is on the Marketplace? | [alternatives.md](alternatives.md) |
 | What is the three-minute demo? | [demo-script.md](demo-script.md) and the [visual walkthrough](demo-visuals.html) |
+| What is the 60-second demo? | [demo-60s.md](demo-60s.md) |
 | How accurate is it, honestly? | [accuracy.md](accuracy.md) |
 | How do I attach the gate to a transition? | [gate-setup.md](gate-setup.md) |
 | How do I filter work items with JQL? | [jql.md](jql.md) |
@@ -60,7 +61,7 @@ Pick the path that matches why you are here. Each path is short.
 - **A ticket states facts and pages repeat them.** A page that says `/api/v1/charge` next to an epic that targets `v2` is a contradiction a person can be harmed by.
 - **Fixed rules decide.** The same inputs always give the same finding, so a block can be explained and repeated. Eleven built-in rules cover stale versions, deprecated decisions, missing fields, stale status claims, API spec mismatches, closed tickets cited as open, pages that disagree with each other, and differing durations, limits and dates, plus explicit environment-name mismatches.
 - **A person attests and applies.** Apply requires an explicit checkbox confirming the displayed line and minimal edit. It records approver/editor account IDs, timestamp, finding id, attestation and a self-applied flag in the hash chain. The same person may still apply their own work; this is recorded, not prevented.
-- **Handling is recorded.** Findings and decisions are sealed in a tamper-evident hash chain. The Audit Trail can also produce an on-demand work-item evidence packet; it is unsigned and must be reviewed before sharing.
+- **Handling is recorded.** Findings and actions are sealed in a tamper-evident hash chain. Jira administrators can export a JSON evidence pack for one work item with findings, viewer-readable lines, exact handling events and the full chain for offline verification. It is not signed; review and redact before sharing.
 - **Agents can ask before they act.** The same checks are Rovo actions and MCP tools, so a person or an agent can check a runbook before following it.
 
 ## What is not claimed
