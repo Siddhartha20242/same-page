@@ -1,5 +1,23 @@
 # What happened on a real Atlassian site (2026-11-05)
 
+<a id="how-to-read-this-log"></a>
+
+## How to read this log
+
+This is a dated engineering record of observations on developer and seeded demo sites. It includes bugs that were reproduced, fixes, live checks, and items explicitly not checked. It is maintained by the project team; it is not an independent audit, a customer pilot, or proof of real-world accuracy. Earlier “not done” notes are historical snapshots; use the latest dated entries and [the gap register](gap-register.md) for current status.
+
+### Bug and verification index
+
+| Area | Where the live log records it | What was verified |
+|---|---|---|
+| Forge auth, scopes, installs and permission checks | [Initial live run](#works-observed-live), [round 2](#round-2-2026-11-05-later-the-15-gaps-worked-through) | Jira/Confluence reads, consent, and page-text redaction behavior on tested sites |
+| Evidence cards, Apply and page parsing | [Round 2 fixes](#round-2-2026-11-05-later-the-15-gaps-worked-through), [3.39 adversarial audit](#2026-11-30-two-adversarial-audits-seven-fixes-3390) | Minimal edit checks, macro safety, line numbering, tables and OpenAPI parsing |
+| Gate behavior and failure handling | [3.39 audit](#2026-11-30-two-adversarial-audits-seven-fixes-3390), [3.40 live verification](#2026-11-30-the-five-ledger-findings-fixed-and-measured-forge-3400) | Company-managed transition refusal, timeout/fail-open behavior, permission-aware messages |
+| Audit-chain bugs and residual race | [3.39 findings](#2026-11-30-two-adversarial-audits-seven-fixes-3390), [3.40 repair and measurement](#2026-11-30-the-five-ledger-findings-fixed-and-measured-forge-3400), [3.41 export check](#addendum-forge-3410-same-day) | Missing-index detection, export verification and measured concurrent-write residual |
+| Rovo and duplicated agent entries | [Agent observations](#2026-11-21-the-two-same-page-entries-in-rovo-production-7680-read-only), [production recheck](#2026-11-30-the-demo-re-checked-end-to-end-on-forge-3340) | Selected agent calls and duplicate listings; not every prompt or agent on every site |
+| R8–R10 on seeded live items | [3.41 seeded overview](#2026-11-30-r8-r9-and-r10-seen-firing-on-real-work-items-forge-3410) | Duration, limit and date rules fired on seeded demo work items, not a customer team's writing |
+
+
 First deploy and run on a real dev site (Jira + Confluence, Standard plans). Everything below was observed, not assumed.
 
 ## Works, observed live

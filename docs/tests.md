@@ -1,12 +1,12 @@
 # What the tests cover
 
-`npm test` runs 433 tests: all pass, none skipped. Everything runs offline, against fakes of the Atlassian APIs and four recorded real responses.
+`NODE_OPTIONS="--experimental-strip-types --disable-warning=ExperimentalWarning" npm test` runs 440 tests: all pass, none skipped. The option lets this Node 22 environment load TypeScript and is inherited by subprocesses. Everything runs offline, against fakes of the Atlassian APIs and four recorded real responses.
 
 | Area | Files | What it checks |
 |---|---|---|
 | Rules and engine | `engine`, `rules2`, `rule6`, `rule7`, `limits`, `messy`, `weakness`, `roast`, `scale` | Each rule fires on its case and stays silent on near misses, dated and historical lines, real-world version formats, batching and rate-limit retries. |
 | Panel, actions, triage | `app`, `actions`, `apply`, `propose`, `noisy`, `metrics`, `release` | The panel model, Apply (re-verified before writing), snooze and dismiss, the noisy-rule hint, counters. |
-| Numbers, dates, descriptions | `facts` | R8 to R10 fire on the review's own example and stay silent on equal values in other units, other subjects, qualifiers, ranges, history and defaults; ADF descriptions become text; the panel shows no Apply for them. |
+| Numbers, dates, descriptions and environments | `facts`, `environmentrule` | R8 to R10 fire on the review's own example and stay silent on equal values in other units, other subjects, qualifiers, ranges, history and defaults; ADF descriptions become text; the panel shows no Apply for them; R11 warns only on explicit environment-name disagreements with matching subjects and stays silent on ambiguous, historical, example and underspecified lines. |
 | Break glass, draft stage, playground, YAML, legacy sections, export | `breakglass`, `draft`, `playground`, `yamlspec`, `ledgerexport`, `agehint` | An override needs a reason, lasts 24 hours for one work item, expires and revokes, and is sealed in the chain; a draft rule is counted and hidden; the playground fires rules on pasted text; YAML specs are read and bad YAML or alias bombs are ignored; sections under Legacy headings are skipped; the audit export verifies offline and fails if an entry is edited; the age hint never gives a probability; and nothing writes a null to storage. |
 | Fact registry | `canon`, `facts` | A declared fact must read as exactly one value; the site-wide check finds disagreeing pages that were never linked, skips history, defaults and other audiences, respects the page and time limits, and its search words keep synonyms such as "lasts" findable. |
 | Custom rules | `custom` | The three templates, plain-text matching, history skipping, input checks, the cap of ten, stable ids, a preview that saves nothing, and the evidence id in a gate refusal. |
@@ -18,6 +18,7 @@
 | Soft gate and weekly scan | `softgate` | Only a move to Done counts, one notice per set of blockers, names rules and a count and never page text; the scan keeps per-project counts and marks what is new. |
 | Gate | `gate`, `ruleCatalog` | Fail-open behaviour, cache rules, the refusal message, page-text redaction, per-rule severity settings. |
 | Security | `security`, `receipt`, `pin`, `ledgerintegrity` | Permission-based redaction, the hash chain and tamper detection, the pin guard. `ledgerintegrity` covers the ways a log could report itself clean when it is not: a deleted or rewound index, a receipt for an entry that was never stored, an export that drops what it could not read, and concurrent writers. |
+| Evidence packet and policy history | `evidencepack`, `policyhistory` | A viewer-scoped Markdown packet reports checked coverage and short evidence lines without full page bodies; built-in severity changes append before/after values and actor to the tamper-evident chain. Neither is signed policy or compliance evidence. |
 | Agent tools, overview, byline | `tools`, `overview`, `platform` | Tool answers, the project overview, the page check. |
 | Demo data | `seeddeps` | Demo creation and resume after a partial failure. |
 
@@ -43,3 +44,5 @@ Added 2026-11-19: `fuzz.test.ts` builds 3000 pairs from a seeded generator (host
 
 Added 2026-11-21: `demotamper.test.ts` runs `scripts/demo-tamper.mjs` and checks it verifies the untouched chain, fails at the edited entry, and says its data is generated.
 Added 2026-11-21: `whatif.test.ts` and `demowhatif.test.ts` cover the what-if check: version normalisation, a page that would start contradicting, one that would stop, an unchanged proposal leaving the input untouched, the tool refusing bad input without calling Atlassian, and the demo script.Added 2026-11-23: `canon.test.ts` also covers declared names and identifiers: what is accepted and refused, a different owner or region flagged, a matching one counted as agreeing, and the cases that must stay silent (prose, another shape, history, examples, another environment, a partly named subject).
+
+Added in this implementation pass: `environmentrule.test.ts` (R11 explicit environment mismatch and conservative silence cases), `evidencepack.test.ts` (coverage, quotes, unchecked status and scope disclaimer), and `policyhistory.test.ts` (severity changes recorded with before/after/actor and no event for unchanged values). Rule list expectations now cover 11 built-ins.

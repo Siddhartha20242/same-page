@@ -51,7 +51,7 @@ On your Jira and Confluence content:
 - Storage: keep the records listed above.
 
 ## Deleting data
-Nothing is deleted automatically, and there is no time limit on audit entries. The audit chain is meant to be a lasting record.
+Nothing is deleted automatically, and there is no time limit on audit entries. The audit chain is meant to be a lasting record. There is no selective personal-data erasure or anonymization workflow. Handling records can include account IDs and user-entered reasons; removing or rewriting them would affect the chain and is not supported by this app. Sites with erasure or retention obligations must not assume the current ledger satisfies them; assess those obligations before installation.
 
 What happens to the app's own storage after you uninstall is set by Atlassian's Forge platform rules, not by this app. See Atlassian's Forge documentation for the current terms. The app has no uninstall step of its own, so these remain in your site until you delete them: the page versions it saved (they can be reverted from page history), the same-page.pins and same-page.lastReceipt properties, the same-page.targetVersion property, review tasks, comments, and any demo pages or work items. To remove the properties, delete them with the Jira and Confluence property APIs or ask us for help.
 
@@ -66,3 +66,8 @@ We will update this page if the app's data handling changes.
 ## Added since the first version of this page
 - **Change notices.** When a work item's summary or description is edited, the app checks it against its linked pages as the app, and may post one comment on the work item. The comment names rules and a count, never a page title or text. The app stores a short marker of what it noted, per work item, so it does not repeat itself.
 - **Linking a page.** If a person pastes a Confluence page address in the panel, the app reads that page as the person and, if they can read it, adds it to the work item as a web link. Nothing is sent outside Atlassian.
+
+
+## Evidence packet
+
+A user can generate a Markdown packet on demand for the current work item. It includes the coverage summary and short evidence lines already visible to that user; it does not include full page bodies or actor identifiers. The app does not persist this packet. The user controls any copy or sharing and should review/redact it first. The packet is not signed.

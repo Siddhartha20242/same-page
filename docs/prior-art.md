@@ -23,7 +23,7 @@ In these searches I did not find an app that compares what a page says (a versio
 | Evidence shown | A date | The page's own line beside Jira's own value, with a short evidence id |
 | Can it stop a release step | No | Yes, a workflow validator can refuse a transition (fails open, with a watch-only mode) |
 | Record | Usually none | A hash-chained audit trail of findings and how they were handled |
-| How it decides | Thresholds | Ten fixed rules plus admin-written rules; no model in detection |
+| How it decides | Thresholds | Eleven fixed rules plus admin-written rules; no model in detection |
 
 Where it is narrower, on purpose or by limit:
 - It finds only the contradictions its rules describe. A disagreement worded differently enough is missed.

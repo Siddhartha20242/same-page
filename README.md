@@ -10,6 +10,9 @@ Keep your docs and tickets on the same page.
 
 ## In one minute
 
+**Judge path:** [three-minute brief](docs/judge-brief.md) · [demo script](docs/demo-script.md) · [visual walkthrough](docs/demo-visuals.html) · [known gaps](docs/gap-register.md)
+
+
 A ticket changes a hard fact. The runbook that repeats that fact does not change. Weeks later, someone follows the runbook.
 
 Same Page reads the Confluence pages linked to a Jira work item and looks for contradictions it can prove: a version, a timeout, a limit, a port, a percentage, a date, a declared owner, a ticket status. It shows the page's own line beside what Jira says, and it can refuse the move to Done until someone deals with it.
@@ -46,10 +49,10 @@ No model decides what counts as a contradiction. Fixed rules do, so a finding ca
 ## Where it stands
 
 - It runs on real Jira and Confluence sites and in Rovo.
-- It catches a stale API version, a deprecated decision, a closed ticket still cited as open, and times, limits and dates that differ. Admins can add their own rules and declare facts that every page on the site should agree on.
+- It catches a stale API version, a deprecated decision, a closed ticket still cited as open, differing times, limits and dates, and explicit environment-name mismatches for the same subject. Admins can add their own rules and declare facts that every page on the site should agree on.
 - It reads OpenAPI specs written in YAML as well as JSON, and it skips sections headed Legacy, Deprecated, Archive or Previous versions.
 - No real team has used it yet, so its accuracy on real documents is unmeasured. Every finding has "real" and "false alarm" buttons so that a pilot can measure it.
-- This is our entry for Codegeist 2026 in Apps for Software Teams, and we are going for the Atlassian MCP and Best Agents bonuses. Five Rovo agents and an MCP module are included. The MCP endpoint is live, but we have not recorded a signed-in call from a third-party client yet ([docs/mcp.md](docs/mcp.md)).
+- This is our entry for Codegeist 2026 in Apps for Software Teams. We are exploring the Atlassian MCP and Best Agents bonuses; the MCP endpoint is live, but no signed-in third-party client call has been recorded, so MCP bonus eligibility is unverified. Five Rovo agents and an MCP module are included. The MCP endpoint is live, but we have not recorded a signed-in call from a third-party client yet ([docs/mcp.md](docs/mcp.md)).
 - To try it, see [Try it](#try-it). Short on time? [docs/judging-map.md](docs/judging-map.md) lists, per judging criterion, what to look at and what we have not shown. To find your way around the documentation, start at [docs/README.md](docs/README.md).
 
 ## The problem
@@ -72,7 +75,7 @@ Same Page never rewrites a page by itself. It blocks the move to Done, shows the
 
 You can also see what it read, which matters when it finds nothing. The "What was checked" tab names every page it opened and every value it took out of the ticket, so a clean result is something you can check rather than something you have to trust.
 
-![The What was checked tab: the two pages it read, 10 of 10 rules run, and the one value it took from the work item](docs/images/what-was-checked.png)
+![The What was checked tab: the two pages it read, 11 of 11 rules run, and the one value it took from the work item](docs/images/what-was-checked.png)
 
 ## Why detection has no model
 
@@ -182,7 +185,7 @@ The audit trail is the part we took most seriously, because an audit log that ca
 
 R8 to R10 read the work item's summary and description, so they need no target version and no status change. They stay quiet unless both sides name the same subject and use the same qualifier ("up to", production against staging), the work item gives one value and the page a different one, and the page line is not history. Same Page cannot tell which side is right, so it offers no Apply for these and describes both ways to resolve it.
 
-A Jira administrator can move any rule between Draft, Warning and Blocker from the Rules tab in the panel, which lists all ten rules even when nothing is found. Only a Blocker can stop a transition. Notes that may be intentional history (near "rollback", "legacy", "migration" or "deprecated") are listed but never block.
+A Jira administrator can move any rule between Draft, Warning and Blocker from the Rules tab in the panel, which lists all eleven rules even when nothing is found. Only a Blocker can stop a transition. Notes that may be intentional history (near "rollback", "legacy", "migration" or "deprecated") are listed but never block.
 
 ## Try it
 
@@ -250,7 +253,7 @@ We would rather you read these here than find them in a demo. The short version:
 - We have not tried third-party MCP clients. The Rovo agent path is verified. `jira:workflowValidator` and `rovo:mcp` are Preview modules, and without the validator the panel and review tasks still work ([docs/gate-setup.md](docs/gate-setup.md)).
 - If the optional AI path is off or its daily cap is reached, an ambiguous line gets no automatic edit. The panel says so and offers a review task instead. Detection is unaffected.
 - A rule that people mostly dismiss (at least 5 outcomes, half or more dismissed) adds one calm line to the panel. It never hides findings, changes severity, or suppresses a blocker.
-- No rule covers environment-name mismatches yet. R6 reads the status of at most 5 tickets a page mentions, by status name only.
+- R11 conservatively warns when explicit environment names disagree for a matching subject; it cannot infer which environment is intended. R6 reads the status of at most 5 tickets a page mentions, by status name only.
 
 ## Plan
 
@@ -265,7 +268,7 @@ We would rather you read these here than find them in a demo. The short version:
 src/                  detection engine, plain TypeScript, no Forge imports (tested offline)
 same-page-app/        the Forge app: manifest, resolvers, UI Kit panel, validator, Rovo tools
   src/core/           synced copy of src/ (npm run sync)
-test/  fixtures/      433 tests, the 30-pair fixture set and the reworded-case set
+test/  fixtures/      440 tests, the 30-pair fixture set and the reworded-case set
 scripts/              live gate check, receipt verifier, payload capture, public-data probe
 docs/                 live results, gate setup, pilot kit, feasibility
 ```
@@ -309,7 +312,7 @@ Forge modules: `jira:issuePanel`, `jira:projectPage`, `jira:workflowValidator`, 
 
 ```bash
 npm install
-npm test            # 433 tests, all passing (see docs/tests.md)
+NODE_OPTIONS="--experimental-strip-types --disable-warning=ExperimentalWarning" npm test  # 440 tests (Node 22; see docs/tests.md)
 npm run typecheck
 ```
 

@@ -45,6 +45,8 @@ export interface Evidence {
   fact?: { label: string; ticketLine: string; ticketValue: string; pageValue: string };
   /** A ticket the page mentions (rule R6) and the status Jira reports for it. */
   cited?: { key: string; status: string };
+  /** An explicit environment-name mismatch (R11). The rule shows both source lines and never chooses which side is right. */
+  environment?: { ticketLine: string; ticketEnvironment: string; pageEnvironment: string };
   workItem: { key?: string; apiVersion?: string; statusChangedAt?: string; statusChangedBy?: string | null; statusChangedBasis?: 'status' | 'created'; status?: string; missingField?: string };
 }
 

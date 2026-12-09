@@ -20,6 +20,10 @@ Same Page was built so that when it stops a release, the reason can be shown, re
 - **Atlassian Cloud only.** Forge apps run on Atlassian Cloud. A team on Jira Data Center or Server cannot install this.
 - **No real-world accuracy figure.** No team has used it yet. Its fixed rules miss contradictions that are worded differently enough, and it can raise false alarms. Every finding has "real" and "false alarm" buttons so a team can measure that on its own documents.
 - **The gate needs a company-managed Jira project** and an administrator to attach it.
+- **No separation of duties.** The same person may initiate and apply a fix; there is no second-person approval requirement.
+- **Partial policy history only.** Built-in severity changes enter the tamper-evident chain with actor and before/after values. There is no signed versioned policy snapshot, and custom rules, facts and gate mode are not covered.
+- **No personal-data erasure workflow.** Audit handling can contain account IDs and typed reasons, with no expiry or selective anonymization path. Do not treat this as GDPR-ready.
+- **Evidence packet is not a compliance case file.** The Audit Trail can generate an on-demand Markdown packet for one work item with coverage and short evidence lines, but it is unsigned, not persisted, and must be reviewed/redacted. It is not a formal auditor-ready export.
 
 ## Try it without risk
 Use a test project with made-up data, set the gate to watch only, and mark every finding real or false alarm. After a week, an administrator can print a pilot report (counts only, no page text or names). See [pilot-kit.md](pilot-kit.md).

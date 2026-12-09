@@ -79,7 +79,7 @@ modules:
       function: list-rules-fn
       actionVerb: GET
       description: >
-        Use when someone asks what Same Page looks for, which rules it runs, or what blocks a transition. Returns the ten rules with
+        Use when someone asks what Same Page looks for, which rules it runs, or what blocks a transition. Returns the eleven rules with
         what each checks and its default severity.
     - key: finding-history
       name: What happened to a work item's contradictions

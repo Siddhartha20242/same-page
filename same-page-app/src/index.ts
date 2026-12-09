@@ -36,6 +36,8 @@ import { activeOverride, grantOverride, revokeOverride } from './core/breakGlass
 import { loadDraftCounts, recordDrafted } from './core/draft';
 import { runPlayground } from './core/playground';
 import { buildAuditExport } from './core/ledgerExport';
+import { buildEvidencePack } from './core/evidencePack';
+import { recordSeverityChange } from './core/policyHistory';
 import { addCanon, checkCanon, deleteCanon, loadCanon } from './core/canon';
 import { canonDeps } from './canonDeps';
 import { checkPage, bylineTitle, bylineTooltip } from './core/pageCheck';
@@ -45,7 +47,7 @@ import type { PageCheck } from './core/pageCheck';
 // The engine under ./core is a synced copy of the tested code in the repo's ./src (scripts/sync-core.mjs).
 const resolver = new Resolver();
 
-// The rules every check runs: the ten built-in rules plus the rules this site's administrators defined.
+// The rules every check runs: the eleven built-in rules plus the rules this site's administrators defined.
 const rulesNow = async () => [...BUILT_IN_RULES, ...(await loadCustomRules({ get: (k) => kvs.get(k), set: (k, v) => kvs.set(k, v) }))];
 
 // Severity settings for built-in rules plus any team rule saved as a draft. Draft rules run but are hidden everywhere (see core/ruleCatalog withSeverities).
@@ -210,7 +212,7 @@ resolver.define('ledgerView', async ({ context }: Req) => {
     : { status: 'broken', length, head: head.slice(0, 12), reason: (verified as { reason?: string }).reason ?? 'chain does not verify', brokenAt: (verified as { brokenAt?: number }).brokenAt ?? null, recent, counts };
 });
 
-// Rules tab: the seven rules with their current severity. Anyone can read it; only a Jira administrator can change a severity, because it
+// Rules tab: the eleven rules with their current severity. Anyone can read it; only a Jira administrator can change a severity, because it
 // decides which findings can stop a transition. Only block and warn are allowed, and notes (history) are never affected.
 const isJiraAdmin = async (): Promise<boolean> => {
   try {
@@ -223,10 +225,25 @@ resolver.define('getRules', async () => {
   const [overrides, outcomes, reviews, drafts, canEdit, mode, canon, customDefs] = await Promise.all([loadSeverityOverrides(store), loadOutcomes(store), loadReviewCounts(store), loadDraftCounts(store), isJiraAdmin(), store.get(GATE_MODE_KEY).catch(() => null), loadCanon(store), loadCustomDefs(store)]);
   return { canEdit, gateMode: toGateMode(mode), canon, templates: TEMPLATES, custom: customDefs.map((c) => ({ ...c, draftHits: drafts[c.id] ?? 0 })), rules: RULE_CATALOG.map((r) => ({ ...r, severity: overrides[r.ruleId] ?? r.defaultSeverity, changed: Boolean(overrides[r.ruleId]), dismissed: outcomes[r.ruleId]?.dismissed ?? 0, acted: outcomes[r.ruleId]?.acted ?? 0, markedReal: reviews[r.ruleId]?.real ?? 0, markedFalse: reviews[r.ruleId]?.false ?? 0, draftHits: drafts[r.ruleId] ?? 0, hint: tuningHint({ severity: (overrides[r.ruleId] ?? r.defaultSeverity) === 'block' ? 'block' : 'warn', real: reviews[r.ruleId]?.real ?? 0, falseAlarm: reviews[r.ruleId]?.false ?? 0, dismissed: outcomes[r.ruleId]?.dismissed ?? 0, acted: outcomes[r.ruleId]?.acted ?? 0 }) })) };
 });
-resolver.define('setRuleSeverity', async ({ payload }: Req<{ ruleId?: string; severity?: string }>) => {
+resolver.define('setRuleSeverity', async ({ payload, context }: Req<{ ruleId?: string; severity?: string }>) => {
   if (!(await isJiraAdmin())) return { ok: false, reason: 'Only a Jira administrator can change a rule severity.' };
+  const ruleId = String(payload?.ruleId ?? '');
+  const beforeOverrides = await loadSeverityOverrides(store);
+  const rule = RULE_CATALOG.find((r) => r.ruleId === ruleId);
+  const before = beforeOverrides[ruleId] ?? rule?.defaultSeverity;
   const out = await saveSeverity(store, String(payload?.ruleId ?? ''), String(payload?.severity ?? ''));
   if (!out.ok) return out;
+  const after = String(payload?.severity ?? '');
+  if (rule && before && before !== after) {
+    try { await recordSeverityChange(store as KV, { ruleId, before, after, actor: context?.accountId ?? 'unknown' }); }
+    catch {
+      // Keep effective policy aligned with its record: best-effort restore the previous setting.
+      const rollback = await saveSeverity(store, ruleId, before).catch(() => ({ ok: false as const }));
+      return { ok: false, reason: rollback.ok
+        ? 'The change was not recorded in the audit trail, so the previous severity was restored.'
+        : 'The change could not be recorded and the previous severity could not be restored. Check the rule setting and audit trail.' };
+    }
+  }
   return { ok: true };
 });
 
@@ -279,6 +296,20 @@ resolver.define('playground', async ({ payload }: Req<Record<string, unknown>>) 
 resolver.define('exportAudit', async () => {
   if (!(await isJiraAdmin())) return { ok: false, reason: 'Only a Jira administrator can export the audit trail.' };
   return { ok: true, text: JSON.stringify(await buildAuditExport(store as KV, { max: 100 }), null, 1) };
+});
+// A viewer-scoped narrative packet for the open work item. The live check runs as that viewer, so the packet cannot quote pages they cannot read.
+// It includes only the same short evidence lines already shown in the panel, not whole page bodies or actor identifiers.
+resolver.define('exportEvidencePack', async ({ context }: Req) => {
+  const issueKey = issueKeyOf(context);
+  if (!issueKey) return { ok: false, reason: 'Open this from a Jira work item.' };
+  try {
+    const base = await buildPanelModel(issueKey, { ...makeDeps(), rules: await rulesNow() });
+    const model = filterModelByTriage(withSeverities(base as never, await overridesNow()) as never, await loadTriage(issueKey, store)) as never;
+    return { ok: true, text: buildEvidencePack(model, new Date().toISOString()) };
+  } catch (e) {
+    if (needsConsent(e)) throw e;
+    return { ok: false, reason: 'The evidence packet could not be built. Try again.' };
+  }
 });
 resolver.define('exportCustomRules', async () => {
   if (!(await isJiraAdmin())) return { ok: false, reason: 'Only a Jira administrator can export custom rules.' };

@@ -1,6 +1,6 @@
 import type { Severity } from './types';
 
-// The seven rules as a set: what each one checks, who it protects, and the severity it ships with.
+// The built-in rules as a set: what each one checks, who it protects, and the severity it ships with.
 // A site admin may move a rule between 'block' and 'warn'. Nothing else about a rule can be changed from settings.
 
 export interface RuleInfo { ruleId: string; short: string; name: string; checks: string; pain: string; defaultSeverity: 'block' | 'warn' }
@@ -16,6 +16,7 @@ export const RULE_CATALOG: RuleInfo[] = [
   { ruleId: 'R8_DURATION_DIFFERS', short: 'R8', name: 'Duration differs', checks: 'The work item and a page give different times (a timeout, an expiry, a window) for the same thing, such as token expiry.', pain: 'Incident: someone configures or relies on the wrong time.', defaultSeverity: 'warn' },
   { ruleId: 'R9_LIMIT_DIFFERS', short: 'R9', name: 'Limit or port differs', checks: 'The work item and a page give different limits, sizes, counts, ports or percentages for the same thing, such as a rate limit.', pain: 'Integration: clients are built against the wrong limit.', defaultSeverity: 'warn' },
   { ruleId: 'R10_DATE_DIFFERS', short: 'R10', name: 'Date differs', checks: 'The work item and a page give different dates for the same milestone (release, deadline, freeze, cutover).', pain: 'Planning: people prepare for the wrong day.', defaultSeverity: 'warn' },
+  { ruleId: 'R11_ENVIRONMENT_DIFFERS', short: 'R11', name: 'Environment differs', checks: 'The work item and a page name different environments for the same subject in explicit lines.', pain: 'Operations: someone follows instructions intended for another environment.', defaultSeverity: 'warn' },
 ];
 
 export const ruleInfo = (ruleId: string) => RULE_CATALOG.find((r) => r.ruleId === ruleId);

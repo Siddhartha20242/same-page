@@ -7,6 +7,7 @@ Every limit below is a constant in the code. Where a limit is hit, the app says 
 |---|---|---|
 | Linked pages read per work item | 5 | The best-ranked five are read. The panel names the pages it read. |
 | Other tickets a page cites (R6) | 5 | Only the first five are read; unreadable ones are skipped. |
+| R11 candidate lines | 500 per side; 400 characters per line; up to 30 claims per side | Only explicit known environment names and matching subjects are compared. The result is a warning with no Apply action; it does not determine which environment is correct. Historical, example, default and ambiguous lines are skipped. |
 | Ticket description read for R8 to R10 | first 6,000 characters | The rest is not compared. |
 | Page text quoted in evidence | the matching line only, never the whole page | The audit chain keeps at most 200 characters of it. |
 | Fix proposals | one line, version references only | Anything else gets "No automatic edit". |
@@ -116,3 +117,14 @@ What the log will **not** do, and what is tested for in `test/ledgerintegrity.te
 Read: "2 hours", "120 mins", "2h", "7200 seconds", "two hrs", "half an hour", "1h30m", "an hour", "25 megabytes", and the verbs "expires", "times out", "timed out", "valid for", "lasts" and "lives for". A value that is the same in other words never fires.
 Not read: vague amounts ("a couple of hours"), and a statement about a different thing even when the number is the same ("signed out after 45 minutes of inactivity" against a "session timeout"). The rules also need two shared subject words, so a page that names only "the token" does not match a ticket about the "auth token expiry". These are misses, not errors: the rules stay silent rather than guess, and no model is used to widen them because that would cost money per call and let a misread number become a "proven" finding.
 
+
+## Governance and product scope
+
+- **Policy and decision memory:** R2 spots a deprecated decision page; custom rules can match explicit phrases and declared facts can compare explicit values. Same Page does not store an authoritative, versioned policy such as “never deploy Fridays,” nor does it evaluate whether a team decision is being followed.
+- **Owner availability:** a declared owner name is only a fact to compare. The app does not read calendars, leave status or on-call schedules.
+- **Evidence exports:** the audit export contains hashes and metadata for offline verification, not a narrative evidence pack with full source lines and context. Evidence text is intentionally minimized; the export is not an auditor-ready case file. The Audit Trail also offers an on-demand per-work-item Markdown packet with visible evidence lines and coverage; it is unsigned, not stored by the app, and must be reviewed/redacted before sharing.
+- **Independent approval:** Apply requires the app's normal edit permission and a human click. It does not require a second person or prevent the person who initiated the action from applying it.
+- **Policy history:** built-in severity changes are now appended to the tamper-evident chain with before/after values and actor. This is not a signed versioned policy snapshot and does not cover custom rules, declared facts or gate mode.
+- **Personal-data erasure:** no selective erasure or anonymization workflow exists for audit records. Handling entries can contain account IDs and user-entered reasons, and audit entries have no automatic expiry. Sites with erasure or retention obligations must assess those before installing; do not present the current ledger as GDPR-ready.
+- **Marketplace:** the app is not listed or submitted to the Atlassian Marketplace. Installation currently depends on the demo/install path.
+- **Rovo duplicates:** the five agents have appeared twice in the picker when Jira and Confluence are both installed. The likely per-installation cause is an inference; no app-side fix has been verified.

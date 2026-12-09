@@ -36,7 +36,7 @@ test('rule health shows severity changes, handling counts, noisy hints and custo
   assert.deepEqual([r.rules.find((x) => x.id === 'R4')!.severity, r.rules.find((x) => x.id === 'R4')!.changedOnThisSite], ['block', true]);
   assert.equal(r.rules.find((x) => x.id === 'R2')!.dismissedPercent, null);
   assert.equal(r.customRules[0]!.name, 'Ready too early');
-  assert.equal(r.rules.length, 10);
+  assert.equal(r.rules.length, 11);
 });
 
 test('impact: counts always, an hours figure only after an administrator sets minutes per fix', async () => {

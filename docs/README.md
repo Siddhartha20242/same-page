@@ -4,6 +4,8 @@ Same Page is a Forge app for Jira and Confluence. It finds contradictions betwee
 
 Pick the path that matches why you are here. Each path is short.
 
+**Short review:** [judge brief](judge-brief.md) · [three-minute demo](demo-script.md) · [visual walkthrough](demo-visuals.html) · [known-gap register](gap-register.md)
+
 ## "I want to see what it does" (5 minutes)
 
 1. Read the one-page picture in the [README](../README.md#what-it-is) (two screenshots).
@@ -19,7 +21,7 @@ Pick the path that matches why you are here. Each path is short.
 | What does it do when something fails or is too big? | [limits.md](limits.md) |
 | How accurate is it? | [public-data-probe.md](public-data-probe.md) (hand-labelled, with its false positives) and [impact.md](impact.md) (what is not yet measured) |
 | What do the tests cover? | [tests.md](tests.md) |
-| Where do I look for each judging criterion? | [judging-map.md](judging-map.md) |
+| I am judging or reviewing the project | [judge-brief.md](judge-brief.md), [judging-map.md](judging-map.md), [gap-register.md](gap-register.md) |
 
 ## "I run Jira or Confluence for a team"
 
@@ -28,7 +30,7 @@ Pick the path that matches why you are here. Each path is short.
 | How would my team adopt it? | [business-case.md](business-case.md), [pilot-kit.md](pilot-kit.md) |
 | What is the agent firewall idea? | [firewall.md](firewall.md) |
 | What else is on the Marketplace? | [alternatives.md](alternatives.md) |
-| What is the three-minute demo? | [demo-script.md](demo-script.md) |
+| What is the three-minute demo? | [demo-script.md](demo-script.md) and the [visual walkthrough](demo-visuals.html) |
 | How accurate is it, honestly? | [accuracy.md](accuracy.md) |
 | How do I attach the gate to a transition? | [gate-setup.md](gate-setup.md) |
 | We must explain decisions to auditors | [regulated-teams.md](regulated-teams.md) |
@@ -46,7 +48,7 @@ Pick the path that matches why you are here. Each path is short.
 
 | Question | Read |
 |---|---|
-| What exists already, and how is this different? | [prior-art.md](prior-art.md) |
+| What exists already, and how is this different? | [prior-art.md](prior-art.md), [submission-copy.md](submission-copy.md) |
 | Is it feasible on Forge? | [feasibility.md](feasibility.md) |
 | What changed, and when? | [changelog.md](changelog.md) |
 | How is it deployed? | [deploy.md](deploy.md) |
@@ -55,9 +57,9 @@ Pick the path that matches why you are here. Each path is short.
 ## The ideas in one minute
 
 - **A ticket states facts and pages repeat them.** A page that says `/api/v1/charge` next to an epic that targets `v2` is a contradiction a person can be harmed by.
-- **Fixed rules decide.** The same inputs always give the same finding, so a block can be explained and repeated. Ten built-in rules cover stale versions, deprecated decisions, missing fields, stale status claims, API spec mismatches, closed tickets cited as open, pages that disagree with each other, and differing durations, limits and dates.
+- **Fixed rules decide.** The same inputs always give the same finding, so a block can be explained and repeated. Eleven built-in rules cover stale versions, deprecated decisions, missing fields, stale status claims, API spec mismatches, closed tickets cited as open, pages that disagree with each other, and differing durations, limits and dates, plus explicit environment-name mismatches.
 - **A person approves.** A suggested edit is offered only after checking it changes nothing but the stated reference, and nothing is edited until someone clicks Apply.
-- **Everything is recorded.** Findings and decisions are sealed in a hash chain that anyone can verify.
+- **Handling is recorded.** Findings and decisions are sealed in a tamper-evident hash chain. The Audit Trail can also produce an on-demand work-item evidence packet; it is unsigned and must be reviewed before sharing.
 - **Agents can ask before they act.** The same checks are Rovo actions and MCP tools, so a person or an agent can check a runbook before following it.
 
 ## What is not claimed

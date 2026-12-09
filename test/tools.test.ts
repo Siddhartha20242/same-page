@@ -153,9 +153,9 @@ test('howToUnblock gives one fixed, honest hint per reason and never says an unc
   for (const r of ['not readable with your permissions', 'no related Confluence page', 'not reached', 'other']) assert.doesNotMatch(howToUnblock(r) as string, /\b(is fine|are fine|is correct|is safe)\b/i);
 });
 
-test('list rules names all ten with a default severity', () => {
+test('list rules names all eleven with a default severity', () => {
   const r = listRules();
-  assert.equal(r.rules.length, 10);
+  assert.equal(r.rules.length, 11);
   assert.ok(r.rules.every((x) => x.defaultSeverity === 'block' || x.defaultSeverity === 'warn'));
 });
 

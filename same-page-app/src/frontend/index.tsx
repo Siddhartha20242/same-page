@@ -316,7 +316,7 @@ const RulesList = ({ autoOpen }: { autoOpen?: boolean }) => {
     } catch { setView((v) => (v.phase === 'ready' ? { ...v, note: 'Not changed. Try again.' } : v)); }
   };
   useEffect(() => { if (autoOpen) open(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (view.phase === 'closed') return <Button onClick={open}>Show the ten rules</Button>;
+  if (view.phase === 'closed') return <Button onClick={open}>Show the eleven rules</Button>;
   if (view.phase === 'loading') return <Inline space="space.100" alignBlock="center"><Spinner size="small" /><Text>Loading the rules…</Text></Inline>;
   if (view.phase === 'error') return <SectionMessage appearance="error" title="Could not load the rules"><Text>Nothing was changed. Try again in a moment.</Text></SectionMessage>;
   const { data } = view;
@@ -353,7 +353,7 @@ const RulesList = ({ autoOpen }: { autoOpen?: boolean }) => {
     <Stack space="space.100">
       {data.canEdit ? (
         <Tabs id="same-page-settings">
-          <TabList><Tab>The ten rules</Tab><Tab>Facts and team rules</Tab><Tab>Try a rule</Tab><Tab>Gate and pilot</Tab></TabList>
+          <TabList><Tab>The eleven rules</Tab><Tab>Facts and team rules</Tab><Tab>Try a rule</Tab><Tab>Gate and pilot</Tab></TabList>
           <TabPanel><Box xcss={tabPad}>{rulesTable}</Box></TabPanel>
           <TabPanel><Box xcss={tabPad}><Stack space="space.200"><CanonFacts facts={data.canon ?? []} onChanged={open} /><CustomRules data={data} onChanged={open} /></Stack></Box></TabPanel>
           <TabPanel><Box xcss={tabPad}><Playground /></Box></TabPanel>
@@ -470,6 +470,24 @@ const AuditExport = () => {
   );
 };
 
+// A narrative snapshot for this work item. It contains the short source lines already visible to this viewer; review and redact before sharing.
+const EvidencePackExport = () => {
+  const [text, setText] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const go = async () => {
+    try { const r = await invoke<{ ok?: boolean; text?: string; reason?: string }>('exportEvidencePack'); if (r?.ok) { setText(r.text ?? ''); setMsg(null); } else setMsg(r?.reason ?? 'Not exported.'); } catch { setMsg('Not exported. Try again.'); }
+  };
+  return (
+    <Stack space="space.100">
+      <Heading size="xsmall">Evidence packet for this work item</Heading>
+      <Text>Builds a fresh, viewer-scoped check with the short source lines already shown in the panel. It may contain sensitive text; review and redact before sharing. This is not signed audit evidence.</Text>
+      <Button onClick={go}>Build evidence packet</Button>
+      {msg ? <Text>{msg}</Text> : null}
+      {text !== null ? <Code>{text}</Code> : null}
+    </Stack>
+  );
+};
+
 const AuditTrail = ({ autoOpen }: { autoOpen?: boolean }) => {
   const [view, setView] = useState<{ phase: 'closed' } | { phase: 'loading' } | { phase: 'error'; message: string } | { phase: 'ready'; ledger: LedgerView }>({ phase: 'closed' });
   const open = () => {
@@ -481,7 +499,7 @@ const AuditTrail = ({ autoOpen }: { autoOpen?: boolean }) => {
   if (view.phase === 'loading') return <Inline space="space.100" alignBlock="center"><Spinner /><Text>Verifying the chain…</Text></Inline>;
   if (view.phase === 'error') return <SectionMessage appearance="error" title="Audit trail unavailable">{view.message}</SectionMessage>;
   const l = view.ledger;
-  const EVENT: Record<string, string> = { APPLIED: 'Fix applied', DISCOVERED: 'First found', DISMISSED: 'Dismissed', SNOOZED: 'Snoozed', REVIEW_TASK: 'Review task created', OVERRIDE: 'Break glass granted', OVERRIDE_USED: 'Passed through break glass' };
+  const EVENT: Record<string, string> = { APPLIED: 'Fix applied', DISCOVERED: 'First found', DISMISSED: 'Dismissed', SNOOZED: 'Snoozed', REVIEW_TASK: 'Review task created', OVERRIDE: 'Break glass granted', OVERRIDE_USED: 'Passed through break glass', POLICY_CHANGED: 'Rule severity changed' };
   const rows = l.recent.map((e) => {
     const [r, kind] = e.ruleId.split(':');
     return { key: String(e.seq), cells: [
@@ -518,6 +536,7 @@ const AuditTrail = ({ autoOpen }: { autoOpen?: boolean }) => {
         <DynamicTable caption="Latest sealed events, oldest first" head={{ cells: [{ key: 'n', content: 'Entry' }, { key: 'what', content: 'What happened' }, { key: 'rule', content: 'Rule' }, { key: 'item', content: 'Work item' }, { key: 'hash', content: 'Seal' }] }} rows={rows} />
       ) : <Text>No events yet. When a finding is shown, dismissed, snoozed or fixed, it appears here.</Text>}
       <Text>Each entry is hashed together with the one before it, so editing or deleting an old one breaks every seal after it. This detects tampering; it cannot stop someone with access to the app's storage from rewriting the whole chain.</Text>
+      <EvidencePackExport />
       <AuditExport />
     </Stack>
   );

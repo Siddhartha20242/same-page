@@ -336,4 +336,64 @@ export const pagesDisagree: Rule = {
   },
 };
 
-export const BUILT_IN_RULES: Rule[] = [versionMismatch, deprecatedDecision, missingRequiredField, statusClaim, specDisagrees, citedTicketClosed, pagesDisagree, durationDiffers, limitDiffers, dateDiffers];
+// R11: explicit environment claims in a work item and linked page disagree. It is a warning because
+// the rule can compare names, but cannot decide which environment is intended. Ambiguous lines stay silent.
+const ENVIRONMENTS: Record<string, string> = {
+  production: 'production', prod: 'production',
+  staging: 'staging', stage: 'staging',
+  development: 'development', dev: 'development',
+  testing: 'test', test: 'test',
+  sandbox: 'sandbox', qa: 'qa', uat: 'uat',
+  preproduction: 'preproduction', preprod: 'preproduction',
+};
+const ENV_STOP = new Set('a an the and or of to in on at by for with from is are was were be been being use using deploy deployed deploying run running target targets environment env this that these those our your'.split(' '));
+interface EnvironmentClaim { environment: string; line: string; lineNumber: number; subject: Set<string> }
+function environmentClaims(text: string): EnvironmentClaim[] {
+  const claims: EnvironmentClaim[] = [];
+  for (const [index, raw] of text.split('\n').slice(0, 500).entries()) {
+    const line = raw.slice(0, 400);
+    if (!line || HISTORICAL_RE.test(line) || /\b(example|for instance|sample|default|previously)\b/i.test(line)) continue;
+    const matches = [...line.matchAll(/\b(production|prod|staging|stage|development|dev|testing|test|sandbox|qa|uat|preproduction|preprod)\b/gi)];
+    const environments = [...new Set(matches.map((m) => ENVIRONMENTS[m[0]!.toLowerCase()]))];
+    if (matches.length !== 1 || environments.length !== 1) continue;
+    const m = matches[0]!;
+    const clause = line.slice(Math.max(line.lastIndexOf('.', m.index), line.lastIndexOf(';', m.index), line.lastIndexOf(':', m.index)) + 1, m.index);
+    const words = [...new Set((clause.toLowerCase().match(/[a-z][a-z0-9]*/g) ?? [])
+      .filter((word) => !ENV_STOP.has(word) && word.length > 2))].slice(-8);
+    if (words.length < 2) continue;
+    claims.push({ environment: environments[0]!, line: line.trim(), lineNumber: index + 1, subject: new Set(words) });
+    if (claims.length >= 30) break;
+  }
+  return claims;
+}
+
+export const environmentDiffers: Rule = {
+  id: 'R11_ENVIRONMENT_DIFFERS',
+  severity: 'warn',
+  why: 'The work item and a linked page name different environments for the same work, so someone could follow instructions meant for another environment.',
+  run({ workItem, page }: Pair): Finding[] {
+    if (!workItem.text) return [];
+    const ticketClaims = environmentClaims(workItem.text);
+    const pageClaims = environmentClaims(page.text);
+    for (const ticket of ticketClaims) for (const doc of pageClaims) {
+      if (ticket.environment === doc.environment) continue;
+      const overlap = [...ticket.subject].filter((word) => doc.subject.has(word));
+      if (overlap.length < 2) continue;
+      const subject = overlap.slice(-3).join(' ');
+      return [{
+        ruleId: this.id,
+        severity: this.severity,
+        why: this.why,
+        summary: `Page names ${doc.environment} but ${workItem.key} names ${ticket.environment} for ${subject}`,
+        evidence: {
+          page: { id: page.id, modifiedAt: page.modifiedAt, line: doc.lineNumber, snippet: doc.line },
+          environment: { ticketLine: ticket.line, ticketEnvironment: ticket.environment, pageEnvironment: doc.environment },
+          workItem: { key: workItem.key },
+        },
+      }];
+    }
+    return [];
+  },
+};
+
+export const BUILT_IN_RULES: Rule[] = [versionMismatch, deprecatedDecision, missingRequiredField, statusClaim, specDisagrees, citedTicketClosed, pagesDisagree, durationDiffers, limitDiffers, dateDiffers, environmentDiffers];
