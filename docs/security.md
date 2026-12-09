@@ -24,6 +24,9 @@ Page text and work item fields are written by other people, so they are treated 
 - A project administrator can break glass for one work item for 24 hours; the reason is recorded and sealed in the audit chain.
 - An environment variable switches the gate off completely (`SAME_PAGE_KILL`).
 
+## Apply attestation
+Every version edit requires the person to check the explicit statement: “I reviewed the page's line against Jira's value and confirm this minimal edit.” The resolver rejects Apply calls without that exact text. The resulting hash-chained entry stores opaque Jira account IDs in separate `approvedBy` and `editedBy` fields (the same ID because this app writes the page as that signed-in user), the timestamp, finding id, attestation text and `selfApplied` status. Jira assignee/reporter IDs are compared; if Jira cannot return them, the value is unknown. Self-application is allowed and recorded; this is not an independent approval control. The standalone receipt and audit-export verifiers validate and display the approval metadata when present.
+
 ## Audit integrity
 Fixes and handling steps are written to a hash-chained log in Forge storage, with anchors that detect shortening or rewriting. Deleting or rewinding the index key does not produce a clean report: verification reads one position past the stated end, and the auditor's `scripts/verify-export.mjs` refuses an export that lists no entries unless the log genuinely holds none. Known limit, measured rather than asserted: Forge has no conditional write on plain keys, so two writers appending at the same instant can still lose one event (5–7% of deliberately contended trials) or leave a chain that fails verification (0.5–1.0%). Neither is silent. Reproduce with `node scripts/stress-ledger.mjs 400 7`; both this version's and the previous version's numbers are in [limits.md](limits.md).
 

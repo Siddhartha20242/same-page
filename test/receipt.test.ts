@@ -5,6 +5,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appendFinding, verifyChain } from '../src/ledger.ts';
+import { APPLY_ATTESTATION_TEXT } from '../src/applyAttestation.ts';
 import { appendToStore, verifyStored, headOf } from '../src/ledgerStore.ts';
 
 // The standalone verifier (scripts/verify-receipt.mjs) duplicates the hashing on purpose, so it can run with nothing else.
@@ -52,4 +53,13 @@ test('the app seals entries in storage and detects an entry that was rewritten a
   m.set('ledger:e:1', { ...(m.get('ledger:e:1') as object), ruleId: 'R1_VERSION_MISMATCH:EDITED' });      // someone rewrites history
   const after = await verifyStored(kv);
   assert.equal(after.ok, false);
+});
+
+
+test('the standalone receipt verifier checks Apply approval fields and the literal attestation', () => {
+  const entry = appendFinding([], { ...finding('old -> new'), audit: { approvedBy: 'acct-1', editedBy: 'acct-1', approvedAt: '2026-12-09T00:00:00.000Z', findingId: 'finding-1', attestation: APPLY_ATTESTATION_TEXT, selfApplied: null } })[0]!;
+  const dir = mkdtempSync(join(tmpdir(), 'receipt-')); const file = write(dir, 'approval.json', entry);
+  const out = execFileSync('node', [script, file], { encoding: 'utf8' });
+  assert.match(out, /PASS  approval includes separate approver\/editor account IDs/);
+  assert.match(out, /PASS  approval records timestamp, finding id and exact attestation/);
 });

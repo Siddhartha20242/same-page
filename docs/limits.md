@@ -47,6 +47,9 @@ Every limit below is a constant in the code. Where a limit is hit, the app says 
 ## Gate mode and pilot report
 Watch only changes only the answer the validator gives (always allow) and adds one counter; findings, the panel and the soft gate notices are unchanged. The pilot report holds counts only and is built on demand for an administrator; it is not stored.
 
+## Apply attestation
+Apply requires the person to attest that they reviewed the page line against Jira and confirm the minimal edit. The hash-chained entry records the opaque account ID as both approver and editor (separate fields), the timestamp, finding id, attestation text and whether the actor is the work item assignee or reporter. If Jira cannot return the assignee/reporter fields, the self-applied value is unknown. This is an acknowledgement, not separation of duties: an assignee or reporter can apply their own change.
+
 ## Review marks and pilot report
 One mark per finding id, at most 30 ids read per panel load, counts capped at 100,000 per rule. A finding whose evidence changes gets a new id and so a new mark. First-shown counts per rule begin when this per-rule counter is installed; earlier history may be missing from undecided counts. Precision is real / (real + false alarm) using decided findings only. Per-rule sample sizes under 10 are labeled “not a measurement.” Recall is unavailable unless a team separately reviews sampled pages/work items with no finding and counts missed contradictions.
 

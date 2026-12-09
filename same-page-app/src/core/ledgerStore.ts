@@ -22,7 +22,7 @@ const entryKey = (seq: number) => `ledger:e:${seq}`;
 // A narrow window remains (an overwrite landing between the read-back and the head write), in which one event can be lost; docs/limits.md says so.
 const APPEND_TRIES = 5;
 const MAX_SCAN = 12;
-export async function appendToStore(kv: KV, finding: Pick<Finding, 'ruleId' | 'evidence'>, now?: () => string): Promise<LedgerEntry> {
+export async function appendToStore(kv: KV, finding: Pick<Finding, 'ruleId' | 'evidence'> & { audit?: import('./applyAttestation').ApplyAudit }, now?: () => string): Promise<LedgerEntry> {
   let at = 0;
   let scans = 0;
   for (let attempt = 0; attempt < APPEND_TRIES;) {

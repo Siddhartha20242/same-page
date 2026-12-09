@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Box, Button, Code, DynamicTable, Heading, Icon, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Strike, Tab, TabList, TabPanel, Tabs, Tag, Text, TextArea, Textfield, xcss } from '@forge/react';
+import ForgeReconciler, { Box, Button, Checkbox, Code, DynamicTable, Heading, Icon, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Strike, Tab, TabList, TabPanel, Tabs, Tag, Text, TextArea, Textfield, xcss } from '@forge/react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import type { PanelFinding, PanelModel, Span } from '../core/panelModel';
 import { ageHint } from '../core/ageHint';
 import { plural } from '../core/plural';
+import { APPLY_ATTESTATION_TEXT } from '../core/applyAttestation';
 
 // The resolvers answer with plain bodies; bridge types them as a wider union (body, void or body-with-metadata), so cast once here.
 const invoke = <T,>(name: string, payload?: Record<string, unknown>): Promise<T> => bridgeInvoke(name, payload) as unknown as Promise<T>;
@@ -557,6 +558,7 @@ interface FindingProps {
 
 const Finding = ({ f, first, task, onCreateTask, act, onApply, onSnooze, onDismiss, review, onReview }: FindingProps) => {
   const [reason, setReason] = useState('');
+  const [attested, setAttested] = useState(false);
   const [asking, setAsking] = useState(false);
   const [more, setMore] = useState(false);
   const applied = act?.status === 'applied';
@@ -601,7 +603,7 @@ const Finding = ({ f, first, task, onCreateTask, act, onApply, onSnooze, onDismi
     ) : (
       <Stack space="space.075">
         <Inline space="space.100" alignBlock="center" shouldWrap>
-          {hasFix ? <Button appearance="primary" isDisabled={busy} onClick={() => onApply(f)}>{busy ? 'Applying…' : 'Apply this edit to the page'}</Button> : null}
+          {hasFix ? <Stack space="space.050"><Checkbox label={APPLY_ATTESTATION_TEXT} value={f.id} isChecked={attested} onChange={(e) => setAttested(Boolean(e.target.checked))} /><Button appearance="primary" isDisabled={busy || !attested} onClick={() => onApply(f)}>{busy ? 'Applying…' : 'Apply this edit to the page'}</Button></Stack> : null}
           {task?.status === 'done' ? <Lozenge appearance="success" isBold>{`Review task ${task.key} created`}</Lozenge> : (
             <Button appearance={hasFix ? 'default' : 'primary'} isDisabled={task?.status === 'creating'} onClick={() => onCreateTask(f)}>{task?.status === 'creating' ? 'Creating…' : 'Create review task'}</Button>
           )}
@@ -738,7 +740,7 @@ const App = () => {
       setActs((a) => ({ ...a, [f.id]: { status: 'error', message: (e as Error)?.message ?? 'Unknown error.' } }));
     }
   };
-  const apply = (f: PanelFinding) => run(f, 'applyFix', { expectedAfter: f.suggestion?.after }, (r) => setActs((a) => ({ ...a, [f.id]: { status: 'applied', version: r.version ?? 0, receipt: r.receipt } })));
+  const apply = (f: PanelFinding) => run(f, 'applyFix', { expectedAfter: f.suggestion?.after, attestation: APPLY_ATTESTATION_TEXT }, (r) => setActs((a) => ({ ...a, [f.id]: { status: 'applied', version: r.version ?? 0, receipt: r.receipt } })));
   const review = async (f: PanelFinding, verdict: 'real' | 'false') => {
     setReviews((r) => ({ ...r, [f.id]: verdict }));            // shown at once; the server keeps the count
     try { const r = await invoke<ActionReply>('reviewFinding', { findingId: f.id, verdict }); if (r?.ok === false) setReviews((x) => { const n = { ...x }; delete n[f.id]; return n; }); }

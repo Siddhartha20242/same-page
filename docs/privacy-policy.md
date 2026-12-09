@@ -71,3 +71,6 @@ We will update this page if the app's data handling changes.
 ## Evidence packet
 
 A user can generate a Markdown packet on demand for the current work item. It includes the coverage summary and short evidence lines already visible to that user; it does not include full page bodies or actor identifiers. The app does not persist this packet. The user controls any copy or sharing and should review/redact it first. The packet is not signed.
+
+
+Apply also stores the applier's opaque Jira account ID in the audit chain as the approver and editor (separate fields), plus the attestation, finding id, timestamp and whether the applier matched the Jira assignee or reporter. If Jira cannot return those fields, self-application is recorded as unknown. This acknowledgement does not prevent self-approval. The page version comment may contain the display name already used by the current Apply flow.

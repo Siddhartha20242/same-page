@@ -3,6 +3,7 @@
 // Hash-chained, not signed: compare the head with the copy anchored on the Jira work item to detect a rewritten history.
 import { readFileSync } from 'node:fs';
 import { verifyChain } from '../src/ledger.ts';
+import { APPLY_ATTESTATION_TEXT } from '../src/applyAttestation.ts';
 
 const file = process.argv[2];
 if (!file) { console.error('usage: node scripts/verify-export.mjs export.json'); process.exit(2); }
@@ -19,6 +20,14 @@ if (bundle.beyondIndex != null) {
   console.error(`BROKEN: entry ${bundle.beyondIndex} is in storage but the index says the log ends before it. The index was rewound or lost, so this export does not show the whole log.`);
   process.exit(1);
 }
+for (const entry of bundle.entries) {
+  const a = entry.approval;
+  if (!a) continue; // older entries predate Apply attestations
+  if (!a.approvedBy || !a.editedBy || !a.findingId || !a.approvedAt || a.attestation !== APPLY_ATTESTATION_TEXT || !(a.selfApplied === null || typeof a.selfApplied === 'boolean')) {
+    console.error(`BROKEN: entry ${entry.seq} has incomplete Apply approval metadata.`);
+    process.exit(1);
+  }
+}
 if (!bundle.entries.length) {
   if (bundle.totalEntries === 0 && bundle.head === GENESIS) { console.log('OK: an empty log (no entries have ever been recorded).'); process.exit(0); }
   console.error(`BROKEN: this export lists no entries but claims a log of ${bundle.totalEntries} with head ${String(bundle.head).slice(0, 12)}…`);
@@ -28,4 +37,5 @@ const r = verifyChain(bundle.entries, { startSeq: bundle.from, startPrevHash: bu
 if (!r.ok) { console.error(`BROKEN at entry ${r.brokenAt}: ${r.reason}`); process.exit(1); }
 if (bundle.from + bundle.entries.length !== bundle.totalEntries) { console.error(`BROKEN: the export ends at entry ${bundle.from + bundle.entries.length - 1} but the log claims ${bundle.totalEntries} entries.`); process.exit(1); }
 if (r.head !== bundle.head) { console.error('BROKEN: the last entry does not match the stated head.'); process.exit(1); }
-console.log(`OK: ${bundle.entries.length} entries (${bundle.from} to ${bundle.from + bundle.entries.length - 1} of ${bundle.totalEntries}), head ${bundle.head.slice(0, 12)}…`);
+const approvals = bundle.entries.filter((e) => e.approval).length;
+console.log(`OK: ${bundle.entries.length} entries (${bundle.from} to ${bundle.from + bundle.entries.length - 1} of ${bundle.totalEntries}), ${approvals} Apply approval record(s), head ${bundle.head.slice(0, 12)}…`);

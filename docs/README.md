@@ -58,7 +58,7 @@ Pick the path that matches why you are here. Each path is short.
 
 - **A ticket states facts and pages repeat them.** A page that says `/api/v1/charge` next to an epic that targets `v2` is a contradiction a person can be harmed by.
 - **Fixed rules decide.** The same inputs always give the same finding, so a block can be explained and repeated. Eleven built-in rules cover stale versions, deprecated decisions, missing fields, stale status claims, API spec mismatches, closed tickets cited as open, pages that disagree with each other, and differing durations, limits and dates, plus explicit environment-name mismatches.
-- **A person approves.** A suggested edit is offered only after checking it changes nothing but the stated reference, and nothing is edited until someone clicks Apply.
+- **A person attests and applies.** Apply requires an explicit checkbox confirming the displayed line and minimal edit. It records approver/editor account IDs, timestamp, finding id, attestation and a self-applied flag in the hash chain. The same person may still apply their own work; this is recorded, not prevented.
 - **Handling is recorded.** Findings and decisions are sealed in a tamper-evident hash chain. The Audit Trail can also produce an on-demand work-item evidence packet; it is unsigned and must be reviewed before sharing.
 - **Agents can ask before they act.** The same checks are Rovo actions and MCP tools, so a person or an agent can check a runbook before following it.
 

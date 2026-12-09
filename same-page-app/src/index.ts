@@ -38,6 +38,7 @@ import { runPlayground } from './core/playground';
 import { buildAuditExport } from './core/ledgerExport';
 import { buildEvidencePack } from './core/evidencePack';
 import { recordSeverityChange } from './core/policyHistory';
+import { APPLY_ATTESTATION_TEXT, isSelfApplied, isValidApplyAttestation } from './core/applyAttestation';
 import { addCanon, checkCanon, deleteCanon, loadCanon } from './core/canon';
 import { canonDeps } from './canonDeps';
 import { checkPage, bylineTitle, bylineTooltip } from './core/pageCheck';
@@ -166,8 +167,19 @@ resolver.define('createReviewTask', async ({ payload, context }: Req<{ findingId
 });
 
 // Apply: a human clicked. The edit is rebuilt and re-verified here; the write runs as that user and becomes a revertible page version.
-resolver.define('applyFix', async ({ payload, context }: Req<{ findingId?: string; expectedAfter?: string }>) => {
+resolver.define('applyFix', async ({ payload, context }: Req<{ findingId?: string; expectedAfter?: string; attestation?: string }>) => {
+  if (!isValidApplyAttestation(payload?.attestation)) return { ok: false, reason: 'Review and confirm the attestation before applying this edit.' };
   const issueKey = issueKeyOf(context) as string;
+  const actorId = context?.accountId;
+  if (!actorId) return { ok: false, reason: 'Could not identify the person applying this edit.' };
+  let selfApplied: boolean | null = null;
+  try {
+    const issueRes = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=assignee,reporter`);
+    if (issueRes.ok) {
+      const fields = ((await issueRes.json()) as { fields?: { assignee?: { accountId?: string } | null; reporter?: { accountId?: string } | null } }).fields;
+      selfApplied = isSelfApplied(actorId, fields?.assignee?.accountId ?? null, fields?.reporter?.accountId ?? null);
+    }
+  } catch { /* the log records unknown when the relationship lookup is unavailable */ }
   const deps = { ...makeDeps(), rules: await rulesNow() };
   const out = await applySuggestion({ issueKey, findingId: payload?.findingId, expectedAfter: payload?.expectedAfter, approver: await whoAmI(context) }, {
     buildModel: (k) => buildPanelModel(k, deps, { llm: forgeLlm }), getPageSource: (id) => deps.getPageSource(id), putPage,
@@ -179,10 +191,12 @@ resolver.define('applyFix', async ({ payload, context }: Req<{ findingId?: strin
   // Seal the applied fix into the tamper-evident chain and anchor its hash on the Jira issue. Best effort: the page edit already happened,
   // so a storage hiccup must not turn a successful Apply into an error.
   try {
+    const approvedAt = new Date().toISOString();
     const entry = await appendToStore(store as KV, {
       ruleId: `${out.ruleId}:APPLIED`,
       evidence: { page: { id: out.pageId, line: out.line, snippet: `${out.before} -> ${out.after}`, modifiedAt: new Date().toISOString() }, workItem: { key: issueKey } },
-    });
+      audit: { approvedBy: actorId, editedBy: actorId, approvedAt, findingId: payload?.findingId ?? '', attestation: APPLY_ATTESTATION_TEXT, selfApplied },
+    }, () => approvedAt);
     const anchor = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}/properties/same-page.lastReceipt`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ seq: entry.seq, entryHash: entry.entryHash, at: entry.at, ruleId: entry.ruleId }),

@@ -10,6 +10,7 @@
 // Usage:  node scripts/verify-receipt.mjs receipt.json [previous-receipt.json]
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { APPLY_ATTESTATION_TEXT } from '../src/applyAttestation.ts';
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 // Must stay identical to canonicalize() in src/ledger.ts: keys sorted at every level, undefined values dropped.
@@ -27,6 +28,14 @@ const check = (name, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`); i
 
 if (evidence !== undefined) check('evidence matches evidenceHash', sha256(canonical(evidence)) === core.evidenceHash);
 else console.log('SKIP  evidence was dropped to save storage; only the entry itself can be checked');
+if (core.approval) {
+  const a = core.approval;
+  check('approval includes separate approver/editor account IDs', Boolean(a.approvedBy && a.editedBy));
+  check('approval records timestamp, finding id and exact attestation', Boolean(a.approvedAt && a.findingId && a.attestation === APPLY_ATTESTATION_TEXT));
+  check('self-applied status is boolean or unknown', a.selfApplied === null || typeof a.selfApplied === 'boolean');
+} else if (String(core.ruleId).endsWith(':APPLIED')) {
+  console.log('LEGACY  this Apply entry predates recorded attestations');
+}
 check('entry matches entryHash', sha256(canonical(core)) === entryHash);
 if (prevFile) {
   const prev = JSON.parse(readFileSync(prevFile, 'utf8'));
