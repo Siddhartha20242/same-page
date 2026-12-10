@@ -49,9 +49,9 @@ curl -i -X POST https://mcp.atlassian.com/forge/bfaa94fa-5d7a-44a3-b41f-1cd0aa6c
 A live endpoint answers `401` with a `www-authenticate` header that points to its OAuth metadata. Observed on 2026-11-05 and again on 2026-11-21.
 
 ## Status
-`rovo:mcp` is Atlassian's Forge MCP module and is the implementation required by Codegeist's **Best app with Atlassian MCP** bonus. The endpoint is live and protected (it answered `401` with OAuth metadata in earlier checks). A signed-in tool call from a third-party MCP client has **not** been recorded yet, so the external-client path is not proven until the smoke test below is completed. The same tool functions are what the Rovo agents call, and those were used on a live site: `check-issue-docs`, `scan-issues`, `project-brief` and `canon-check` answered in a Rovo chat. `list-rules`, `finding-history`, `rule-health` and `impact-summary` are covered by offline tests only.
+`rovo:mcp` is Atlassian's Forge MCP module and is the implementation required by Codegeist's **Best app with Atlassian MCP** bonus. On 2026-12-10, the endpoint completed Atlassian OAuth from MCP Inspector 2.18.0 and a read-only `list-rules` call returned all eleven rules. The wire tool name includes the app environment suffix: `list-rules_development`. This verifies external OAuth and a successful MCP tool call; an LLM client experience (for example Cursor or Claude) has not been tested. The same tool functions are what the Rovo agents call, and those were used on a live site: `check-issue-docs`, `scan-issues`, `project-brief` and `canon-check` answered in a Rovo chat. `finding-history`, `rule-health` and `impact-summary` are covered by offline tests only.
 
-The MCP tools run in the installed app context. Same Page reads both Jira and Confluence. On 2026-12-10, Developer Console showed four active installations: Jira and Confluence in both development and production. The site admin showed the development Jira and Confluence connections separately; **Expose tools to MCP-compatible apps** is now enabled on both development connections after explicit owner approval. Production exposure remains unchanged. The two development installations were at version 7.82.0 when checked; deploy and upgrade are still required before verifying the latest code through a live MCP client.
+The MCP tools run in the installed app context. Same Page reads both Jira and Confluence. On 2026-12-10, Developer Console showed four active installations: Jira and Confluence in both development and production. The site admin showed the development Jira and Confluence connections separately; **Expose tools to MCP-compatible apps** is enabled on both development connections after explicit owner approval. Production exposure remains unchanged. Forge CLI deployed version 7.83.0 to development, and reported the Jira and Confluence development installs as already at the latest version. The MCP Inspector OAuth screen classified the selected Atlassian site as production, while the Forge app environment remained development; use this site only for the approved test workflow.
 
 The current repository manifest does not declare multi-app compatibility. Atlassian's migration guide requires a required product and says existing installations in the non-required product must be removed before declaring the other product required. Because this app is installed in both Jira and Confluence contexts across its active sites, do not add a required/optional compatibility declaration until the migration plan accounts for those installs and their app data. See [Forge app compatibility](https://developer.atlassian.com/platform/forge/app-compatibility/) and the [migration guide](https://developer.atlassian.com/platform/forge/migrating-a-forge-app-to-support-multiple-atlassian-apps/).
 
@@ -60,13 +60,13 @@ The root [skill.md](../skill.md) is the judge-ready playbook for third-party age
 
 ## Verified third-party call
 
-**TODO: no signed-in call has been recorded yet.** Do not mark this section verified until a third-party client completes OAuth and successfully calls the registered tool.
+The protocol-level signed-in call is verified. The Inspector's OAuth consent showed the `bhattaraiankit2212.atlassian.net` site and read/write/search access; its OAuth request reflected the Forge app's broad app-wide scopes. The MCP tool invocation itself was read-only.
 
-- Client: `[TODO: Claude Code / Cursor / other client and version]`
-- Date (UTC): `[TODO]`
-- Exact tool: `check-against-decisions` (the registered MCP tool name; it shares the `check-issue-docs` handler)
-- Redacted request excerpt: `[TODO: issueKey only; replace site and issue identifiers before sharing]`
-- Redacted response excerpt: `[TODO: include status, page count and one finding shape; redact page text, site URL, account identifiers and work item key]`
-- Result: `TODO — not yet verified`
+- Client: MCP Inspector CLI 2.18.0
+- Date (UTC): 2026-12-10
+- Exact tool: `list-rules_development` (Forge adds the environment suffix to the declared `list-rules` tool)
+- Request: `tools/call`, no arguments
+- Response: success; eleven rule definitions returned; no issue or page content read
+- Result: OAuth and MCP invocation verified. This does not verify a chat assistant's use of the tools.
 
-For a reproducible signed-in test, follow [scripts/mcp-smoke.md](../scripts/mcp-smoke.md). Preserve the client/version, UTC date, tool name and redacted excerpt above as the evidence record.
+For a real work-item demo in an AI client, follow [scripts/mcp-smoke.md](../scripts/mcp-smoke.md). Use a test issue and redact site and issue identifiers before sharing evidence.
