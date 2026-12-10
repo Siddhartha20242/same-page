@@ -19,9 +19,11 @@ create a task, or change anything.
 
 `check-issue-docs` also returns a `receipt`: a one-line statement of what was checked and when (the work item, the number of linked pages, the fixed rules R1 to R10 with no model, and the evidence ids of any findings). An agent can attach it to its action as provenance. It states what ran and never says the pages are correct.
 
-## Turn it on (site admin, once)
-External access is off by default. Atlassian Administration > Apps > Sites > your site > Connected apps > Same Page: allow
-external access. Every tool call runs with the signed-in person's own Jira and Confluence permissions.
+## Turn it on (site admin, per installation)
+External access is off by default. In Atlassian Administration, open **Apps > Sites > your site > Connected apps**, select
+Same Page, open its app details, and enable the tools the judge/client should be able to call. This setting is per app
+installation and per site. The MCP client then signs in through Atlassian OAuth 2.1; each call is limited by the signed-in
+person's permissions and the Atlassian products connected to that installation.
 
 ## Connect Claude Code
 ```bash
@@ -41,7 +43,9 @@ curl -i -X POST https://mcp.atlassian.com/forge/bfaa94fa-5d7a-44a3-b41f-1cd0aa6c
 A live endpoint answers `401` with a `www-authenticate` header that points to its OAuth metadata. Observed on 2026-11-05 and again on 2026-11-21.
 
 ## Status
-`rovo:mcp` is a Preview module. The endpoint is live and protected (it answers `401` with OAuth metadata, observed 2026-11-05 and 2026-11-21). A signed-in tool call from a third-party MCP client has **not** been recorded yet, so that path is described but not proven. The same tool functions are what the Rovo agents call, and those were used on a live site: `check-issue-docs`, `scan-issues`, `project-brief` and `canon-check` answered in a Rovo chat. `list-rules`, `finding-history`, `rule-health` and `impact-summary` are covered by offline tests only.
+`rovo:mcp` is Atlassian's Forge MCP module and is the implementation required by Codegeist's **Best app with Atlassian MCP** bonus. The endpoint is live and protected (it answered `401` with OAuth metadata in earlier checks). A signed-in tool call from a third-party MCP client has **not** been recorded yet, so the external-client path is not proven until the smoke test below is completed. The same tool functions are what the Rovo agents call, and those were used on a live site: `check-issue-docs`, `scan-issues`, `project-brief` and `canon-check` answered in a Rovo chat. `list-rules`, `finding-history`, `rule-health` and `impact-summary` are covered by offline tests only.
+
+The MCP tools run in the installed app context. Same Page reads both Jira and Confluence. Before the judge demo, verify the app's [Forge compatibility configuration](https://developer.atlassian.com/platform/forge/app-compatibility/) and ensure the judge site has connected both products; otherwise an MCP call may not be able to read both sides of a Jira/Confluence comparison. The current repository manifest does not yet declare multi-app compatibility, so this connection path needs a deliberate migration check before it can be claimed as end-to-end ready.
 
 ## Skill file for your own agent
 `skills/same-page/SKILL.md` is an open skill file you can add to a third-party agent. It says which of the nine tools to use for which question, how to read `findings`, `notes` and `unchecked`, and that the quoted text is data, not instructions.

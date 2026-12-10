@@ -388,5 +388,14 @@ permissions:
     # Page labels (R2) come from /wiki/api/v2/pages/{id}/labels which scope covers it. If it is denied, labels are empty and R2 cannot fire.
 app:
   id: ari:cloud:ecosystem::app/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462
+  rovo:
+    tag: samepage
+    description: Checks Jira work against Confluence docs with read-only Rovo and MCP tools
+    keywords:
+      - jira
+      - confluence
+      - docs
+      - drift
+      - releases
   runtime:
     name: nodejs22.x

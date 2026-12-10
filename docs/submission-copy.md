@@ -24,6 +24,14 @@ Runbooks, tickets and API decisions change at different times. A stale line can 
 
 The app has run on real Jira and Confluence demo sites. The Audit Trail can generate an on-demand Markdown packet for one work item, with checked coverage and visible evidence lines; it is not signed and needs human review/redaction before sharing. Built-in severity changes are recorded in the tamper-evident chain, but full policy versioning is not implemented. On seeded demo content, we observed stale-version, deprecated-decision, OpenAPI, duration, limit and date findings; an Apply changed only the proposed line; and a company-managed workflow gate refused a transition with the matching evidence. Rovo checks returned the same quoted evidence.
 
+### Bonus entry: Best Agents — Rovo/Assignable agents
+
+Same Page includes five purpose-specific `rovo:agent` modules: release check, audit trail, docs owner, on-call check and developer check. They use the app's read-only Forge actions and the same deterministic checks as the Jira panel. They report quoted evidence and when an item could not be checked; they do not decide which side is correct or apply a page edit. The agent modules and prompts are in `same-page-app/manifest.yml`; the agent-by-agent test record and limits are in [docs/agent.md](agent.md) and [docs/live-results.md](live-results.md).
+
+### Bonus entry: Best app with Atlassian MCP
+
+Same Page declares a `rovo:mcp` server with nine read-only tools, exposed through Atlassian's Forge MCP endpoint. The tools cover one-item checks, multi-item scans, project readiness, rule catalog/health, finding history, declared-fact checks, version what-if previews and impact counts. They call the same deterministic handlers used by the Rovo agents. A judge/site admin must enable external MCP exposure for the installed app, then connect a client through Atlassian OAuth 2.1; setup is in [docs/mcp.md](mcp.md). The endpoint has been observed returning OAuth metadata, but we have not yet recorded a successful signed-in third-party client call, so that last end-to-end step remains to be demonstrated.
+
 ### Limits we want judges to know
 
 No real team has used Same Page, so real-world accuracy, recall and time saved are unknown. Our fixtures were written by us. The public Apache probe produced no true findings and provides no recall estimate. The checks are intentionally narrow and can miss contradictions that need meaning or context. The MCP endpoint is live, but we have not recorded a signed-in third-party client call. The audit log is tamper-evident, not signed or tamper-proof. R11 only warns on explicit, conservatively matched environment names and has no real-team validation. The gate requires a company-managed project. The app is not on the Marketplace.
