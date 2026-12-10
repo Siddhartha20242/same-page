@@ -18,7 +18,7 @@ This procedure records an end-to-end call from a third-party MCP client. The end
 
 2. Start Claude Code and run `/mcp`.
 3. Select `same-page`, choose **Sign in**, complete Atlassian OAuth, and accept the requested access.
-4. Ask the client to call the exact registered tool **`check-issue-docs`** with `{ "issueKey": "YOUR-TEST-KEY" }`. The user-facing prompt can be: “Use Same Page's `check-issue-docs` tool for YOUR-TEST-KEY and summarize only the returned result.”
+4. Ask the client to call the exact registered MCP tool **`check-against-decisions`** with `{ "issueKey": "YOUR-TEST-KEY" }`. The user-facing prompt can be: “Use Same Page's `check-against-decisions` tool for YOUR-TEST-KEY and summarize only the returned result.”
 5. Confirm the client reports a successful tool result (not just endpoint discovery or OAuth metadata). Check that the result includes a status and coverage/page count; if it has a finding, confirm it includes the tool's evidence fields.
 6. In the record below, capture the client/version, UTC date, exact tool name, and a redacted request/response excerpt. Remove real site URLs, account IDs, page text that should not be shared, and work-item keys.
 
@@ -26,14 +26,14 @@ This procedure records an end-to-end call from a third-party MCP client. The end
 
 1. Add the same HTTP endpoint in the client's MCP server settings.
 2. Start a new client session, select Same Page's server and complete the OAuth sign-in flow.
-3. Invoke the exact tool name `check-issue-docs` with its `issueKey` input schema. Do not substitute a similarly worded tool name.
+3. Invoke the exact tool name `check-against-decisions` with its `issueKey` input schema. Do not substitute a similarly worded tool name.
 4. Save a redacted excerpt of the actual tool request and successful response; a successful server listing alone does not count.
 
 ## Evidence record (fill only after a successful call)
 
 - Client/version: `[TODO]`
 - Date (UTC): `[TODO]`
-- Tool called: `check-issue-docs`
+- Tool called: `check-against-decisions`
 - Redacted request: `[TODO]`
 - Redacted response: `[TODO]`
 - Verified by/date: `[TODO]`

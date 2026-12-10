@@ -10,7 +10,7 @@ Same Page finds contradictions between a Jira work item and the Confluence pages
 ## Pick the tool
 | You want to know | Tool | Input |
 |---|---|---|
-| Do the docs for one work item contradict it? | `check-issue-docs` | `issueKey`, for example `PAY-123` |
+| Do the docs for one work item contradict it? | `check-against-decisions` | `issueKey`, for example `PAY-123` |
 | Which of a few work items have contradictions? | `scan-issues` | `issueKeys`, a JSON list of up to 10 |
 | Is a whole project out of step with its docs? | `project-brief` | `projectKey`, for example `PAY` |
 | What does Same Page look for? | `list-rules` | none |
@@ -21,9 +21,9 @@ Same Page finds contradictions between a Jira work item and the Confluence pages
 | What would happen to the docs if this work item's target version changed? | `what-if-version` | `issueKey`, `proposedVersion` such as `v3` |
 
 ## When to use it
-- You are about to follow or edit a runbook or API doc linked to a Jira work item: run `check-issue-docs` first.
+- You are about to follow or edit a runbook or API doc linked to a Jira work item: run `check-against-decisions` first.
 - You are implementing against an API version, a timeout, a limit or a date and want to know whether the docs agree with the ticket.
-- Someone asks "is this project's documentation up to date?": run `project-brief`, then `check-issue-docs` on the items it flags.
+- Someone asks "is this project's documentation up to date?": run `project-brief`, then `check-against-decisions` on the items it flags.
 - Someone asks why a work item was blocked, or what was done about a finding: `finding-history`.
 
 ## How to read a result
@@ -34,7 +34,7 @@ Same Page finds contradictions between a Jira work item and the Confluence pages
 - Findings from the number and date rules say which fact differs (a duration, a limit or port, a date) and quote both sides.
 
 ## Attach the receipt
-`check-issue-docs` returns a `receipt.line`: which work item, how many linked pages, the fixed rules, and the evidence ids of any findings. When you act on a page (editing code, writing a pull request, running a runbook step), paste that line next to what you did, so a reader can see what the action was checked against and when. It says only what ran. It never means the docs are correct.
+`check-against-decisions` returns a `receipt.line`: which work item, how many linked pages, the fixed rules, and the evidence ids of any findings. When you act on a page (editing code, writing a pull request, running a runbook step), paste that line next to what you did, so a reader can see what the action was checked against and when. It says only what ran. It never means the docs are correct.
 
 ## What it does not do
 - It never edits a page or a work item, and it cannot apply a fix. A person applies any suggested edit in the Same Page panel in Jira.

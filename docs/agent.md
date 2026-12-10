@@ -1,7 +1,6 @@
 # The Rovo agent
 
-The agents answer questions about whether a work item and its docs agree. They call the same nine actions as the MCP tools, so its
-answers carry the same evidence and are never generated from memory.
+The agents answer questions about whether a work item and its docs agree. They use the same nine read-only checks as MCP and return the same evidence. The Rovo action for one work item is named `check-issue-docs`; MCP exposes that handler as `check-against-decisions`.
 
 ## Five agents, five uses
 Until 2026-11-28 there were nine. The general agent, the rule coach, the team digest and the incident review were removed so each remaining agent is distinct and a judge's three-minute test does not meet a redundant one. Their history is kept in the notes below and in live-results.md; the actions they used are still available as MCP tools.

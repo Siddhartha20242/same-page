@@ -42,6 +42,18 @@ modules:
       resolver:
         function: byline-resolver
   action:
+    - key: check-against-decisions
+      name: Check an issue against its docs
+      function: check-issue-docs-fn
+      actionVerb: GET
+      description: >
+        Check one Jira issue against linked Confluence docs for provable contradictions. Returns findings, context notes or why it could not be checked.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, such as PAY-123.
     - key: check-issue-docs
       name: Check an issue against its docs
       function: check-issue-docs-fn

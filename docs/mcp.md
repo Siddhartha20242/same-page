@@ -7,7 +7,7 @@ create a task, or change anything.
 ## Tools
 | Tool | Use it when | Input | Returns |
 |---|---|---|---|
-| `check-issue-docs` | You want the contradictions for one work item. | `issueKey`, for example `PAY-123` | Findings with evidence (rule, the page line, what Jira says), notes on possible history, or the reason the item could not be checked. |
+| `check-against-decisions` | You want the contradictions for one work item. | `issueKey`, for example `PAY-123` | Findings with evidence (rule, the page line, what Jira says), notes on possible history, or the reason the item could not be checked. This MCP name uses the same read-only handler as the Rovo action `check-issue-docs`. |
 | `scan-issues` | You want to know which of up to 10 work items have contradictions. | `issueKeys`, a JSON list such as `["PAY-1","PAY-2"]` | A coverage line (how many could be checked and why the rest could not), then the findings. |
 | `project-brief` | You want to know whether a whole project is out of step with its docs. | `projectKey`, for example `PAY` | A verdict per open epic and in-progress item, what could not be checked and why. |
 | `list-rules` | You want to know what Same Page looks for. | none | The eleven rules, what each checks and its default severity. |
@@ -52,7 +52,7 @@ A live endpoint answers `401` with a `www-authenticate` header that points to it
 
 - Client: `[TODO: Claude Code / Cursor / other client and version]`
 - Date (UTC): `[TODO]`
-- Exact tool: `check-issue-docs` (the registered tool name; `check-against-decisions` is not registered in this app)
+- Exact tool: `check-against-decisions` (the registered MCP tool name; it shares the `check-issue-docs` handler)
 - Redacted request excerpt: `[TODO: issueKey only; replace site and issue identifiers before sharing]`
 - Redacted response excerpt: `[TODO: include status, page count and one finding shape; redact page text, site URL, account identifiers and work item key]`
 - Result: `TODO — not yet verified`
