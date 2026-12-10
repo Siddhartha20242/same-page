@@ -387,6 +387,6 @@ permissions:
     - storage:app                # dismiss/snooze records in Forge KVS
     # Page labels (R2) come from /wiki/api/v2/pages/{id}/labels which scope covers it. If it is denied, labels are empty and R2 cannot fire.
 app:
+  id: ari:cloud:ecosystem::app/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462
   runtime:
     name: nodejs22.x
-  # id is filled in by `forge register` (needs your Atlassian login)
