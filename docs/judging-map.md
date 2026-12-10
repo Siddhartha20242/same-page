@@ -12,7 +12,7 @@ One page for a judge with ten minutes. Start with the [judge brief](judge-brief.
 | A suggested edit is applied only if it changes nothing but the version references on that line and lands where proposed | `src/propose.ts`, `src/apply.ts` | |
 | Five Rovo agents and one MCP module (9 tools) | `same-page-app/manifest.yml`, [docs/agent.md](agent.md), [docs/mcp.md](mcp.md) | A signed-in call from a third-party MCP client |
 | Runs on Atlassian: the manifest declares no external egress | `same-page-app/manifest.yml` | |
-| 440 tests, type check, and a guard that fails if the panel bundle imports Node-only code | [docs/tests.md](tests.md), CI badge | These are authored/offline tests, not customer validation |
+| 456 tests, type checks, and a guard that fails if the panel bundle imports Node-only code | [docs/tests.md](tests.md), CI badge | These are authored/offline tests, not customer validation |
 | Accuracy on authored cases only: held-out first runs were 0.86 / 0.40 and 1.00 / 0.67; the tuned 100-case set is 1.00 / 0.84 | [docs/accuracy.md](accuracy.md), `test/realistic.test.ts` | The cases are ours; the tuned score is a regression guard, not real-world accuracy |
 
 ## Design

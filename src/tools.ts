@@ -9,7 +9,7 @@ import type { OverviewDeps } from './overview.ts';
 import { RULE_CATALOG, loadSeverityOverrides, ruleInfo } from './ruleCatalog.ts';
 import { loadCustomDefs } from './customRules.ts';
 import { loadOutcomes, ruleNoiseFromCounts } from './triage.ts';
-import { headOf } from './ledgerStore.ts';
+import { getLedgerEntry, headOf } from './ledgerStore.ts';
 import type { KV } from './ledgerStore.ts';
 import { loadImpact } from './impact.ts';
 import { loadReviewCounts } from './review.ts';
@@ -160,12 +160,12 @@ export function listRules() {
 export async function findingHistory({ issueKey }: { issueKey?: string }, kv: KV, canSee?: (issueKey: string) => Promise<boolean>) {
   if (!KEY_RE.test(String(issueKey ?? ''))) return { error: 'issueKey must look like PAY-123', notice: NOTICE };
   if (canSee && !(await canSee(String(issueKey)))) return { issueKey, status: 'none', events: [], note: 'No handling events are recorded for this work item on this site.', notice: NOTICE };
-  const { length } = await headOf(kv);
+  const { length, generation = 0 } = await headOf(kv);
   const events: { at: string; rule: string; event: string; note: string }[] = [];
   // The latest 400 entries, read 25 at a time in parallel instead of one after another.
   const from = Math.max(0, length - 400);
   const entries: unknown[] = [];
-  for (let b = from; b < length; b += 25) entries.push(...(await Promise.all(Array.from({ length: Math.min(25, length - b) }, (_, k) => kv.get(`ledger:e:${b + k}`)))));
+  for (let b = from; b < length; b += 25) entries.push(...(await Promise.all(Array.from({ length: Math.min(25, length - b) }, (_, k) => getLedgerEntry(kv, b + k, generation)))));
   for (const raw of entries) {
     const e = raw as { at?: string; ruleId?: string; issueKey?: string | null; evidence?: { page?: { snippet?: string } } } | undefined;
     if (!e || e.issueKey !== issueKey) continue;

@@ -22,7 +22,7 @@ Same Page was built so that when it stops a release, the reason can be shown, re
 - **The gate needs a company-managed Jira project** and an administrator to attach it.
 - **No separation of duties.** The same person may initiate and apply a fix; there is no second-person approval requirement.
 - **Partial policy history only.** Built-in severity changes enter the tamper-evident chain with actor and before/after values. There is no signed versioned policy snapshot, and custom rules, facts and gate mode are not covered.
-- **No personal-data erasure workflow.** Audit handling can contain account IDs and typed reasons, with no expiry or selective anonymization path. Do not treat this as GDPR-ready.
+- **Personal-data handling is pseudonymization, not GDPR erasure.** Once a week the app replaces inactive or missing account IDs in the audit chain with a stable token and refreshes current Apply receipts. The token can be matched by anyone who knows the original account ID. Older exports, page versions, and comments are not rewritten.
 - **Evidence pack is not a compliance case file.** A Jira administrator can generate an on-demand JSON bundle for one work item with coverage, short evidence lines, matching handling history and the full audit chain. It is unsigned, not persisted, limited to 2,000 audit entries, and must be reviewed/redacted. It is not a formal auditor-ready export.
 
 ## Try it without risk

@@ -10,13 +10,15 @@ import { filterModelByTriage, loadNoisyRules, loadOutcomes, recordOutcome, withN
 import { seedDemo, DEMO_CANON } from './core/seed';
 import { createSeedDeps } from './core/seedDeps';
 import { forgeLlm } from './llm';
-import { appendToStore, headOf, recentForViewer, verifyStored } from './core/ledgerStore';
+import { appendToStore, cleanupPendingErasure, getLedgerEntry, headOf, recentForViewer, replaceStoredChain, verifyStored } from './core/ledgerStore';
 import { bump, markSeen, readCounts } from './core/metrics';
 import { recordHandling } from './core/handling';
 import { addPin, PIN_PROPERTY, processPageUpdate } from './core/pin';
 import type { Pin } from './core/pin';
-import type { KV } from './core/ledgerStore';
+import type { KV, KVSetOptions } from './core/ledgerStore';
 import type { LedgerEntry } from './core/ledger';
+import { actorAccountIds, anonymizeClosedActors, closedActorsFromStatus, currentAppliedReceipts } from './core/privacyErasure';
+import type { ErasureReceipt } from './core/privacyErasure';
 import { decideTransition, gateKey, snapshotFromModel, cacheableFromPanel, applyGateMode, toGateMode, GATE_MODE_KEY } from './core/gate';
 import type { CanView } from './core/gate';
 import { runOverview, sanitizeCarried } from './core/overview';
@@ -65,7 +67,13 @@ const makeDeps = () => createDeps({
 });
 
 // Triage records live in Forge KVS, one small record per issue.
-const store: KeyValueStore = { get: (k) => kvs.get(k), set: (k, v) => kvs.set(k, v) };
+const store: KeyValueStore & KV = {
+  get: (k) => kvs.get(k),
+  set: (k, v, options?: KVSetOptions) => options?.keyPolicy
+    ? kvs.set(k, v, { keyPolicy: options.keyPolicy, ...(options.ttl ? { ttl: options.ttl } : {}) })
+    : options?.ttl ? kvs.set(k, v, { ttl: options.ttl }) : kvs.set(k, v),
+  delete: (k) => kvs.delete(k),
+};
 
 // When the user has not yet allowed the app to act for them in a product, Forge throws NEEDS_AUTHENTICATION_ERR. It must NOT be caught
 // and turned into a message: only an uncaught throw makes the platform show its "allow access" prompt.
@@ -227,11 +235,11 @@ resolver.define('applyFix', async ({ payload, context }: Req<{ findingId?: strin
 
 // The audit trail the panel shows: chain status, length, and the last three entries. Verifying reads every entry once (paged), so it runs on request.
 resolver.define('ledgerView', async ({ context }: Req) => {
-  const { length, head } = await headOf(store as KV);
+  const { length, head, generation = 0 } = await headOf(store as KV);
   const verified = await verifyStored(store as KV);
   // Entries name work items, so a viewer sees the entries for the work item they are on; only a Jira administrator sees the latest site-wide. The chain's length, head and counts are hashes and totals.
   const from = Math.max(0, length - 60);
-  const [admin, raw] = await Promise.all([isJiraAdmin(), Promise.all(Array.from({ length: length - from }, (_, k) => kvs.get(`ledger:e:${from + k}`)))]);
+  const [admin, raw] = await Promise.all([isJiraAdmin(), Promise.all(Array.from({ length: length - from }, (_, k) => getLedgerEntry(store as KV, from + k, generation)))]);
   const recent = recentForViewer(raw as (LedgerEntry | undefined)[], { admin, current: issueKeyOf(context) }).map((e) => ({ seq: e.seq, at: e.at, ruleId: e.ruleId, issueKey: e.issueKey, entryHash: e.entryHash.slice(0, 12), prevHash: e.prevHash.slice(0, 12) }));
   const counts = await readCounts(store);
   return verified.ok
@@ -686,9 +694,84 @@ export const statusWatch = async (event: SoftGateEvent) => {
 };
 
 // ---- Weekly drift scan, as the app. Keeps counts and keys per project; the overview page shows the latest. ----
+const ERASURE_ANCHOR_REFRESH = 'ledger:erasure-anchor-refresh';
+
+async function refreshErasureAnchors(receipts: ErasureReceipt[]): Promise<boolean> {
+  let ok = true;
+  for (const receipt of receipts) {
+    if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(receipt.issueKey)) { ok = false; continue; }
+    try {
+      const response = await api.asApp().requestJira(route`/rest/api/3/issue/${receipt.issueKey}/properties/same-page.lastReceipt`, {
+        method: 'PUT', headers: JSON_HEADERS,
+        body: JSON.stringify({ seq: receipt.seq, entryHash: receipt.entryHash, at: receipt.at, ruleId: receipt.ruleId }),
+      });
+      if (!response.ok) { ok = false; console.log(`same-page privacy erasure: receipt refresh failed (HTTP ${response.status})`); }
+    } catch (e) { ok = false; console.log(`same-page privacy erasure: receipt refresh failed (${e instanceof Error ? e.message : String(e)})`); }
+  }
+  return ok;
+}
+
+async function repairErasureAnchors(): Promise<void> {
+  const pending = await store.get(ERASURE_ANCHOR_REFRESH) as { generation?: number; receipts?: ErasureReceipt[] } | undefined;
+  if (!pending) return;
+  const head = await headOf(store as KV);
+  if ((head.generation ?? 0) !== pending.generation || !Array.isArray(pending.receipts)) {
+    await kvs.delete(ERASURE_ANCHOR_REFRESH);
+    return;
+  }
+  if (await refreshErasureAnchors(pending.receipts)) await kvs.delete(ERASURE_ANCHOR_REFRESH);
+}
+
+async function runWeeklyPrivacyErasure(): Promise<void> {
+  try {
+    await cleanupPendingErasure(store as KV);
+    await repairErasureAnchors();
+    const head = await headOf(store as KV);
+    if (!head.length) return;
+    const verification = await verifyStored(store as KV);
+    if (!verification.ok) throw new Error(`audit history does not verify: ${(verification as { reason?: string }).reason ?? 'broken chain'}`);
+    const chain: LedgerEntry[] = [];
+    for (let from = 0; from < head.length; from += 25) {
+      const rows = await Promise.all(Array.from({ length: Math.min(25, head.length - from) }, (_, offset) => getLedgerEntry(store as KV, from + offset, head.generation ?? 0)));
+      if (rows.some((entry) => !entry)) throw new Error('audit history is incomplete');
+      chain.push(...rows as LedgerEntry[]);
+    }
+    const ids = actorAccountIds(chain);
+    if (!ids.length) return;
+    const statuses: { accountId?: string; active?: boolean; displayName?: string; missing?: boolean }[] = [];
+    for (let offset = 0; offset < ids.length; offset += 8) {
+      const batch = ids.slice(offset, offset + 8);
+      const rows = await Promise.all(batch.map(async (accountId) => {
+        const response = await api.asApp().requestJira(route`/rest/api/3/user?accountId=${accountId}`);
+        if (response.status === 404) return { accountId, missing: true };
+        if (!response.ok) throw new Error(`could not check actor status (HTTP ${response.status})`);
+        const user = await response.json() as { accountId?: string; active?: boolean; displayName?: string };
+        return { accountId: user.accountId ?? accountId, ...(typeof user.active === 'boolean' ? { active: user.active } : {}), ...(user.displayName ? { displayName: user.displayName } : {}) };
+      }));
+      statuses.push(...rows);
+    }
+    const closed = closedActorsFromStatus(ids, statuses);
+    if (!closed.length) return;
+    const rewritten = anonymizeClosedActors(chain, closed, new Date().toISOString());
+    if (rewritten === chain) return;
+    const targetGeneration = (head.generation ?? 0) + 1;
+    await store.set(ERASURE_ANCHOR_REFRESH, { generation: targetGeneration, receipts: currentAppliedReceipts(rewritten) });
+    try {
+      await replaceStoredChain(store as KV, rewritten, head);
+    } catch (error) {
+      const current = await headOf(store as KV);
+      if ((current.generation ?? 0) !== targetGeneration) await kvs.delete(ERASURE_ANCHOR_REFRESH);
+      throw error;
+    }
+    console.log(`same-page privacy erasure: pseudonymized ${closed.length} inactive Jira account(s); ${rewritten.at(-1)?.privacyErasure?.entriesChanged ?? 0} audit entries affected`);
+    await repairErasureAnchors();
+  } catch (e) { console.log(`same-page privacy erasure: ${e instanceof Error ? e.message : String(e)}`); }
+}
+
 export const driftScan = async () => {
   if (process.env.SAME_PAGE_KILL === '1') return;
   try {
+    await runWeeklyPrivacyErasure();
     const snap = await runDriftScan({
       ...appDeps(),
       rules: await rulesNow(),

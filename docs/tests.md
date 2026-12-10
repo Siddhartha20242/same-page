@@ -1,6 +1,6 @@
 # What the tests cover
 
-`NODE_OPTIONS="--experimental-strip-types --disable-warning=ExperimentalWarning" npm test` runs 440 tests: all pass, none skipped. The option lets this Node 22 environment load TypeScript and is inherited by subprocesses. Everything runs offline, against fakes of the Atlassian APIs and four recorded real responses.
+`NODE_OPTIONS="--experimental-strip-types --disable-warning=ExperimentalWarning" npm test` runs 456 tests: all pass, none skipped (verified 2026-12-10). The option lets this Node 22 environment load TypeScript and is inherited by subprocesses. Everything runs offline, against fakes of the Atlassian APIs and four recorded real responses.
 
 | Area | Files | What it checks |
 |---|---|---|
@@ -19,6 +19,7 @@
 | Gate | `gate`, `ruleCatalog` | Fail-open behaviour, cache rules, the refusal message, page-text redaction, per-rule severity settings. |
 | Security | `security`, `receipt`, `pin`, `ledgerintegrity` | Permission-based redaction, the hash chain and tamper detection, the pin guard. `ledgerintegrity` covers the ways a log could report itself clean when it is not: a deleted or rewound index, a receipt for an entry that was never stored, an export that drops what it could not read, and concurrent writers. |
 | Evidence pack and policy history | `evidencepack`, `policyhistory` | An admin-only JSON pack joins a fresh viewer-scoped check to exact finding IDs and audit events; its content hash and chain are checked offline. Built-in severity changes append before/after values and actor to the tamper-evident chain. Neither is signed policy or compliance evidence. |
+| Privacy pseudonymization and MCP registration | `privacyerasure`, `manifestagents` | Closed Jira actors are pseudonymized in a rebuilt, verified chain; the manifest exposes `check-against-decisions` to MCP over the same handler as Rovo's `check-issue-docs` action. |
 | Agent tools, overview, byline | `tools`, `overview`, `platform` | Tool answers, the project overview, the page check. |
 | Demo data | `seeddeps` | Demo creation and resume after a partial failure. |
 
