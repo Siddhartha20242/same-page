@@ -1,69 +1,51 @@
-# Same Page: start here
+# Documentation map
 
-Same Page is a Forge app for Jira and Confluence. It finds contradictions between a Jira work item and its linked Confluence pages that it can prove with fixed rules (no model decides), shows both lines side by side, and offers a verified one-line fix that a person applies. It can also stop a Jira transition while a contradiction is open.
+Start with the [README](../README.md) for the product, the eight-step loop, rules, live-site evidence, limits, security, setup and architecture.
 
-Pick the path that matches why you are here. Each path is short.
+## See the app
 
-**Short review:** [judge brief](judge-brief.md) · [60-second demo](demo.md) · [three-minute demo](demo-script.md) · [visual walkthrough](demo-visuals.html) · [known-gap register](gap-register.md)
+- [60-second demo](demo.md)
+- [Three-minute demo script](demo-script.md)
+- [Visual walkthrough](demo-visuals.html)
+- [Judge brief](judge-brief.md)
+- [Judging map](judging-map.md)
+- [Live results and what remains unverified](live-results.md)
 
-## "I want to see what it does" (5 minutes)
+## Accuracy, adoption and limits
 
-1. Read the one-page picture in the [README](../README.md#what-it-is) (two screenshots).
-2. Follow [Try it](../README.md#try-it) to install it and open a finding.
-3. See what was seen on a real site, with dates, in [live-results.md](live-results.md).
+- [Pilot kit](pilot-kit.md): setup, fields to record, sample-size rule and formulas
+- [Accuracy on authored fixtures](accuracy.md): fixture results only; no real-team data
+- [Public-data probe](public-data-probe.md): method and limits of the Apache wiki study
+- [Limits and budgets](limits.md): coverage, failure behavior, storage and audit constraints
+- [Impact](impact.md): what the app counts and what it cannot yet claim
+- [Business case](business-case.md): audiences and adoption approach
+- [Gap register](gap-register.md): open and partially addressed gaps
 
-## "I want to know if it is trustworthy"
+## Install and operate
 
-| Question | Read |
-|---|---|
-| Why is no model used for detection? | [README: Why detection has no model](../README.md#why-detection-has-no-model) |
-| What data does it read, keep and send? | [security.md](security.md), [privacy-policy.md](privacy-policy.md) |
-| What does it do when something fails or is too big? | [limits.md](limits.md) |
-| How accurate is it? | [accuracy.md](accuracy.md) (authored fixtures only), [pilot-kit.md](pilot-kit.md) (field list, formulas and sample rule), and [public-data-probe.md](public-data-probe.md) |
-| What do the tests cover? | [tests.md](tests.md) |
-| I am judging or reviewing the project | [judge-brief.md](judge-brief.md), [judging-map.md](judging-map.md), [gap-register.md](gap-register.md) |
+- [Gate setup](gate-setup.md)
+- [JQL conflict fields](jql.md)
+- [Deployment](deploy.md)
+- [Accessibility](accessibility.md)
+- [Privacy policy](privacy-policy.md)
+- [Security and data handling](security.md)
+- [Regulated-team considerations](regulated-teams.md)
+- [Terms](terms.md)
 
-## "I run Jira or Confluence for a team"
+## Agents and extensions
 
-| Question | Read |
-|---|---|
-| How would my team adopt it? | [business-case.md](business-case.md), [pilot-kit.md](pilot-kit.md) |
-| What is the agent firewall idea? | [firewall.md](firewall.md) |
-| What else is on the Marketplace? | [alternatives.md](alternatives.md) |
-| What is the three-minute demo? | [demo-script.md](demo-script.md) and the [visual walkthrough](demo-visuals.html) |
-| What is the 60-second demo? | [demo.md](demo.md) |
-| How accurate is it, honestly? | [accuracy.md](accuracy.md) |
-| How do I attach the gate to a transition? | [gate-setup.md](gate-setup.md) |
-| How do I filter work items with JQL? | [jql.md](jql.md) |
-| We must explain decisions to auditors | [regulated-teams.md](regulated-teams.md) |
-| Is it usable with a keyboard and a screen reader? | [accessibility.md](accessibility.md) |
+- [Rovo agents](agent.md): available agents, observed behavior and limits
+- [MCP tools](mcp.md): tool names, OAuth setup and signed-in call TODO
+- [Signed-in MCP smoke procedure](../scripts/mcp-smoke.md)
+- [Open Same Page agent skill](../skills/same-page/SKILL.md)
+- [Extending the app](extending.md)
+- [Agent firewall](firewall.md)
+- [Prior art](prior-art.md)
+- [Alternatives](alternatives.md)
+- [Feasibility](feasibility.md)
 
-## "I want to use it from an agent or my own tools"
+## Project and verification records
 
-| Question | Read |
-|---|---|
-| What can the five Rovo agents do, and what was verified? | [agent.md](agent.md) |
-| How do I call the checks over MCP? | [mcp.md](mcp.md), [signed-in smoke procedure](../scripts/mcp-smoke.md) |
-| How would I add my own rules or sources? | [extending.md](extending.md) |
-
-## "I am reviewing the project"
-
-| Question | Read |
-|---|---|
-| What exists already, and how is this different? | [prior-art.md](prior-art.md), [submission-copy.md](submission-copy.md) |
-| Is it feasible on Forge? | [feasibility.md](feasibility.md) |
-| What changed, and when? | [changelog.md](changelog.md) |
-| How is it deployed? | [deploy.md](deploy.md) |
-| Terms of use | [terms.md](terms.md) |
-
-## The ideas in one minute
-
-- **A ticket states facts and pages repeat them.** A page that says `/api/v1/charge` next to an epic that targets `v2` is a contradiction a person can be harmed by.
-- **Fixed rules decide.** The same inputs always give the same finding, so a block can be explained and repeated. Eleven built-in rules cover stale versions, deprecated decisions, missing fields, stale status claims, API spec mismatches, closed tickets cited as open, pages that disagree with each other, and differing durations, limits and dates, plus explicit environment-name mismatches.
-- **A person attests and applies.** Apply requires an explicit checkbox confirming the displayed line and minimal edit. It records approver/editor account IDs, timestamp, finding id, attestation and a self-applied flag in the hash chain. The same person may still apply their own work; this is recorded, not prevented.
-- **Handling is recorded.** Findings and actions are sealed in a tamper-evident hash chain. Jira administrators can export a JSON evidence pack for one work item with findings, viewer-readable lines, exact handling events and the full chain for offline verification. It is not signed; review and redact before sharing.
-- **Agents can ask before they act.** The same checks are Rovo actions and MCP tools, so a person or an agent can check a runbook before following it.
-
-## What is not claimed
-
-No real team has used it yet, so accuracy on real documents is unmeasured. Every finding carries "real" and "false alarm" buttons so that a pilot can measure it. See [impact.md](impact.md) and [limits.md](limits.md).
+- [Tests and test limits](tests.md)
+- [Changelog](changelog.md)
+- [Submission copy](submission-copy.md)
