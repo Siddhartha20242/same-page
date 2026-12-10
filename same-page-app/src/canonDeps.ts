@@ -14,7 +14,11 @@ export const canonDeps = (): CanonDeps => {
       if (!words.length) return [];
       const cql = `type = page and ${words.map((w) => `text ~ "${w}"`).join(' and ')}`;
       const res = await api.asUser().requestConfluence(assumeTrustedRoute(`/wiki/rest/api/search?cql=${encodeURIComponent(cql)}&limit=10`));
-      if (!res.ok) throw new Error(`search failed (HTTP ${res.status})`);
+      if (!res.ok) {
+        const error = new Error(`search failed (HTTP ${res.status})`) as Error & { status?: number };
+        error.status = res.status;
+        throw error;
+      }
       const j = (await res.json()) as { results?: { content?: { id?: string; type?: string }; title?: string }[] };
       return (j.results ?? []).filter((r) => r.content?.type === 'page' && /^\d+$/.test(String(r.content?.id))).map((r) => ({ id: String(r.content!.id), title: String(r.title ?? '') }));
     },

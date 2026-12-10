@@ -127,3 +127,55 @@ See [docs/tests.md](docs/tests.md) for coverage and limits. Deployments are manu
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Connect an external MCP client (judge setup, about 5 minutes)
+
+Same Page exposes nine read-only tools through Atlassian's Forge-hosted Rovo MCP endpoint. The site/org administrator must enable external access for this app installation first: **Atlassian Administration → Apps → Sites → [judge site] → Connected apps → Same Page → enable the MCP tools**. Repeat for each site installation. The connected user then authorizes through Atlassian OAuth 2.1; calls use that user's Jira/Confluence permissions. Install/upgrade Same Page for the Jira and Confluence products used by the demo. Jira-to-Confluence cross-product compatibility remains a migration check for this app; see [the MCP notes](docs/mcp.md) before using a fresh judge site.
+
+Endpoint (Forge-hosted; replace only if using a different registered app ID):
+
+```text
+https://mcp.atlassian.com/forge/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462
+```
+
+### Claude Desktop
+
+In Claude Desktop, open **Customize → Connectors → Add custom connector**, paste the endpoint above, continue through Atlassian OAuth, then enable the Same Page tools in a chat. Claude Desktop uses its connector UI for a remote MCP URL; it does not require a local server command.
+
+### Cursor
+
+Add this to Cursor's MCP configuration (`.cursor/mcp.json` in a project or the global MCP settings):
+
+```json
+{
+  "mcpServers": {
+    "same-page": {
+      "url": "https://mcp.atlassian.com/forge/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462"
+    }
+  }
+}
+```
+
+Save and restart/reload MCP servers. Complete the Atlassian OAuth prompt when Cursor requests it.
+
+### VS Code with GitHub Copilot
+
+Add to the workspace `.mcp.json` (or the Copilot MCP configuration file at `~/.copilot/mcp-config.json`):
+
+```json
+{
+  "mcpServers": {
+    "same-page": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/forge/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+Reload the window, start a Copilot Agent session, and complete Atlassian OAuth.
+
+### Verify the connection
+
+Ask the client: `Call check-against-decisions for <a Jira issue key I can access> and report the status, pages checked, one evidence line if present, and any unchecked reason.` Use a demo issue with a linked Confluence page. A successful endpoint handshake alone is not an end-to-end tool test; record the signed-in tool call in [docs/mcp.md](docs/mcp.md).

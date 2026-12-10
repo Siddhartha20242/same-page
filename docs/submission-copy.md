@@ -2,6 +2,8 @@
 
 ## Same Page
 
+**Main category: Software Teams.** Same Page is for developers, release owners and documentation owners keeping Jira delivery work aligned with its Confluence runbooks and API decisions.
+
 **Catch documentation drift before a team relies on it.**
 
 A Jira work item changes, but the linked Confluence runbook keeps the old API version, timeout, limit or date. Same Page compares explicit facts with fixed rules, quotes both sides, and can stop a move to Done while a blocking contradiction is open.
@@ -40,6 +42,6 @@ No real team has used Same Page, so real-world accuracy, recall and time saved a
 
 ### Links for the reviewer
 
-- [Three-minute demo](demo-script.md) · [visual walkthrough](demo-visuals.html)
+- [Three-minute product demo](demo-script.md) · [3:45 external MCP demo](mcp-demo-script.md) · [visual walkthrough](demo-visuals.html)
 - [Judge brief](judge-brief.md) · [judging map](judging-map.md)
 - [Live implementation log](live-results.md) · [limits](limits.md) · [pilot kit](pilot-kit.md)

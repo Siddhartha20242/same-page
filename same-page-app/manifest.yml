@@ -76,10 +76,10 @@ modules:
         saying how many issues could be checked and why the rest could not.
       inputs:
         issueKeys:
-          title: Issue keys
+          title: JSON array of issue keys
           type: string
           required: true
-          description: A JSON list of up to 10 issue keys, such as ["PAY-1","PAY-2"].
+          description: 'A JSON-encoded array string of 1–10 Jira issue keys, for example ["PAY-1","PAY-2"].'
     - key: project-brief
       name: Where a project stands against its docs
       function: project-brief-fn

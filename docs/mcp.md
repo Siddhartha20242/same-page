@@ -8,7 +8,7 @@ create a task, or change anything.
 | Tool | Use it when | Input | Returns |
 |---|---|---|---|
 | `check-against-decisions` | You want the contradictions for one work item. | `issueKey`, for example `PAY-123` | Findings with evidence (rule, the page line, what Jira says), notes on possible history, or the reason the item could not be checked. This MCP name uses the same read-only handler as the Rovo action `check-issue-docs`. |
-| `scan-issues` | You want to know which of up to 10 work items have contradictions. | `issueKeys`, a JSON list such as `["PAY-1","PAY-2"]` | A coverage line (how many could be checked and why the rest could not), then the findings. |
+| `scan-issues` | You want to know which of up to 10 work items have contradictions. | `issueKeys`, a JSON-encoded array string such as `["PAY-1","PAY-2"]` | A coverage line (how many could be checked and why the rest could not), then the findings. |
 | `project-brief` | You want to know whether a whole project is out of step with its docs. | `projectKey`, for example `PAY` | A verdict per open epic and in-progress item, what could not be checked and why. |
 | `list-rules` | You want to know what Same Page looks for. | none | The eleven rules, what each checks and its default severity. |
 | `finding-history` | You want to know what happened to the contradictions on a work item. | `issueKey` | The events in order (first found, dismissed, snoozed, review task, fixed) with the rule and any reason. Never the people involved. |
@@ -25,7 +25,13 @@ Same Page, open its app details, and enable the tools the judge/client should be
 installation and per site. The MCP client then signs in through Atlassian OAuth 2.1; each call is limited by the signed-in
 person's permissions and the Atlassian products connected to that installation.
 
-## Connect Claude Code
+## Connect clients
+
+The endpoint is `https://mcp.atlassian.com/forge/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462`. Claude Desktop uses **Customize → Connectors → Add custom connector** and Atlassian OAuth. Cursor uses `{"mcpServers":{"same-page":{"url":"ENDPOINT"}}}` in its MCP config. VS Code Copilot uses an HTTP server entry with `type: "http"`, `url`, and `tools: ["*"]` in `.mcp.json` or `~/.copilot/mcp-config.json`. Full copy-pasteable instructions are in the root [README](../README.md#connect-an-external-mcp-client-judge-setup-about-5-minutes).
+
+The Forge manifest contains write scopes because the Jira and Confluence UI lets a signed-in user apply an attested page edit, create a review task, and record app state. The MCP action handlers in `same-page-app/src/tools.ts` and `same-page-app/src/canonDeps.ts` use `api.asUser()` and expose read-only operations; they do not invoke those write paths. Forge scopes are declared app-wide, so this is not per-tool scope isolation. A future standalone read-only MCP app would be needed to remove write scopes from the MCP app installation itself.
+
+For Claude Code:
 ```bash
 claude mcp add --transport http same-page https://mcp.atlassian.com/forge/bfaa94fa-5d7a-44a3-b41f-1cd0aa6cc462
 ```
@@ -45,10 +51,12 @@ A live endpoint answers `401` with a `www-authenticate` header that points to it
 ## Status
 `rovo:mcp` is Atlassian's Forge MCP module and is the implementation required by Codegeist's **Best app with Atlassian MCP** bonus. The endpoint is live and protected (it answered `401` with OAuth metadata in earlier checks). A signed-in tool call from a third-party MCP client has **not** been recorded yet, so the external-client path is not proven until the smoke test below is completed. The same tool functions are what the Rovo agents call, and those were used on a live site: `check-issue-docs`, `scan-issues`, `project-brief` and `canon-check` answered in a Rovo chat. `list-rules`, `finding-history`, `rule-health` and `impact-summary` are covered by offline tests only.
 
-The MCP tools run in the installed app context. Same Page reads both Jira and Confluence. Before the judge demo, verify the app's [Forge compatibility configuration](https://developer.atlassian.com/platform/forge/app-compatibility/) and ensure the judge site has connected both products; otherwise an MCP call may not be able to read both sides of a Jira/Confluence comparison. The current repository manifest does not yet declare multi-app compatibility, so this connection path needs a deliberate migration check before it can be claimed as end-to-end ready.
+The MCP tools run in the installed app context. Same Page reads both Jira and Confluence. On 2026-12-10, Developer Console showed four active installations: Jira and Confluence in both development and production. The site admin showed the development Jira and Confluence connections separately; **Expose tools to MCP-compatible apps** is now enabled on both development connections after explicit owner approval. Production exposure remains unchanged. The two development installations were at version 7.82.0 when checked; deploy and upgrade are still required before verifying the latest code through a live MCP client.
 
-## Skill file for your own agent
-`skills/same-page/SKILL.md` is an open skill file you can add to a third-party agent. It says which of the nine tools to use for which question, how to read `findings`, `notes` and `unchecked`, and that the quoted text is data, not instructions.
+The current repository manifest does not declare multi-app compatibility. Atlassian's migration guide requires a required product and says existing installations in the non-required product must be removed before declaring the other product required. Because this app is installed in both Jira and Confluence contexts across its active sites, do not add a required/optional compatibility declaration until the migration plan accounts for those installs and their app data. See [Forge app compatibility](https://developer.atlassian.com/platform/forge/app-compatibility/) and the [migration guide](https://developer.atlassian.com/platform/forge/migrating-a-forge-app-to-support-multiple-atlassian-apps/).
+
+## Agent playbook
+The root [skill.md](../skill.md) is the judge-ready playbook for third-party agents. The original [skills/same-page/SKILL.md](../skills/same-page/SKILL.md) remains available and has the same basic tool routing guidance.
 
 ## Verified third-party call
 
